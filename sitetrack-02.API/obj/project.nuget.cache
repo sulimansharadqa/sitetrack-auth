@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "D6ypgK7fE78=",
+  "success": true,
+  "projectFilePath": "D:\\sitetrack-02\\sitetrack-02\\sitetrack-02.API\\sitetrack-02.API.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Floki\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.15\\microsoft.aspnetcore.openapi.10.0.15.nupkg.sha512",
+    "C:\\Users\\Floki\\.nuget\\packages\\microsoft.openapi\\2.13.0\\microsoft.openapi.2.13.0.nupkg.sha512"
+  ],
+  "logs": []
+}
