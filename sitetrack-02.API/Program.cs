@@ -1,4 +1,7 @@
 
+using Microsoft.EntityFrameworkCore;
+using SiteTrack.Infra.Data;
+
 namespace sitetrack_02.API
 {
     public class Program
@@ -12,6 +15,11 @@ namespace sitetrack_02.API
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
+
+            builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+
+
 
             var app = builder.Build();
 

@@ -5,10 +5,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>sitetrack_02.API</RootNamespace>
+    <UserSecretsId>dcb630da-4136-4194-8ebd-030994bf39bf</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SiteTrack.Core\SiteTrack.Core.csproj" />
+    <ProjectReference Include="..\SiteTrack.Infra\SiteTrack.Infra.csproj" />
   </ItemGroup>
 
 </Project>

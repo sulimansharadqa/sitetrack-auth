@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="sitetrack-02.API/sitetrack-02.API.csproj" />
+  <Project Path="SiteTrack.Core/SiteTrack.Core.csproj" Id="dc87a56a-0188-45de-8b54-33beae7c9670" />
+  <Project Path="SiteTrack.Infra/SiteTrack.Infra.csproj" Id="ef5aaab2-a172-410c-b95c-dc185e7b6c0d" />
 </Solution>
