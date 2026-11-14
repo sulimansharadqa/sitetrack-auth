@@ -1,5 +1,6 @@
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using SiteTrack.Infra.Data;
 
 namespace sitetrack_02.API
@@ -16,17 +17,34 @@ namespace sitetrack_02.API
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
+            builder.Services.AddEndpointsApiExplorer(); // Important for minimal APIs + Swagger
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new()
+                {
+                    Title = "SiteTrack API",
+                    Version = "v1",
+                    Description = "Construction Workflow & Monitoring System API built with ASP.NET Core 10"
+                });
+            });
+
             builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
 
 
-            var app = builder.Build();
+            var app = builder.Build(); //==================================================
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
+                app.UseSwagger();
+                app.UseSwaggerUI(options =>
+                {
+                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "SiteTrack API v1");
+                    options.RoutePrefix = string.Empty; // Swagger at root
+                });
             }
 
             app.UseHttpsRedirection();
