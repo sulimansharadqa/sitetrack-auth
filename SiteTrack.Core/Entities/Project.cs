@@ -11,6 +11,7 @@ namespace SiteTrack.Core.Entities
         public string Location { get; set; } = string.Empty;
         public DateTime StartDate { get; set; }
         public DateTime PlannedEndDate { get; set; }
+        public decimal Budget { get; set; }
         public string? CoverPhotoUrl { get; set; }
         public ProjectStatus Status { get; set; } = ProjectStatus.Planning;
 
