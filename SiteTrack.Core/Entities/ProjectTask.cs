@@ -1,4 +1,5 @@
-﻿using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
+﻿using SiteTrack.Core.Enums;
+using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
 
 namespace SiteTrack.Core.Entities
 {

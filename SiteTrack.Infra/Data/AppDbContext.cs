@@ -15,6 +15,10 @@ namespace SiteTrack.Infra.Data
         public DbSet<TaskComment> TaskComments => Set<TaskComment>();
         public DbSet<DailyReport> DailyReports => Set<DailyReport>();
 
+        public DbSet<User> Users => Set<User>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Automatically discovers and applies all IEntityTypeConfiguration classes in this assembly
