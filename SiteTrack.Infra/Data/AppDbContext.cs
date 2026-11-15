@@ -13,6 +13,7 @@ namespace SiteTrack.Infra.Data
         public DbSet<ProjectTask> Tasks => Set<ProjectTask>();
         public DbSet<ProjectDocument> Documents => Set<ProjectDocument>();
         public DbSet<TaskComment> TaskComments => Set<TaskComment>();
+        public DbSet<DailyReport> DailyReports => Set<DailyReport>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
