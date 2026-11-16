@@ -35,6 +35,10 @@ namespace sitetrack_02.API
 
             var app = builder.Build(); //==================================================
 
+
+
+
+
             // Seed database on startup
             using (var scope = app.Services.CreateScope())
             {
@@ -43,8 +47,17 @@ namespace sitetrack_02.API
                 {
                     var context = services.GetRequiredService<AppDbContext>();
                     var configuration = services.GetRequiredService<IConfiguration>();
+
+                    // 1. Roles & Users
                     await DbInitializer.SeedRolesAsync(context);
                     await DbInitializer.SeedUsersAsync(context, configuration);
+
+                    // 2.  Projects & Memberships
+                    await DbInitializer.SeedProjectsAsync(context);
+
+                    // 3. Tasks & Documents
+                    await DbInitializer.SeedTasksAsync(context);
+                    await DbInitializer.SeedDocumentsAsync(context);
                 }
                 catch (Exception ex)
                 {
