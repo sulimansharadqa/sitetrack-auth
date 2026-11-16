@@ -20,6 +20,9 @@ namespace SiteTrack.Infra.Data
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
+        public DbSet<Snag> Snags => Set<Snag>();
+        public DbSet<Notification> Notifications => Set<Notification>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Automatically discovers and applies all IEntityTypeConfiguration classes in this assembly
