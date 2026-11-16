@@ -890,6 +890,105 @@ namespace SiteTrack.Infra.Data
             await context.SaveChangesAsync();
         }
 
-        
+        public static async Task SeedDocumentsAsync(AppDbContext context)
+        {
+            // Check if there is any Documents in DB
+            if (await context.Documents.AnyAsync()) return;
+            var projects = await context.Projects.ToDictionaryAsync(p => p.Code);
+            var users = await context.Users.ToDictionaryAsync(u => u.Email);
+
+            var proj1 = projects["PRJ-2026-001"];
+            var proj2 = projects["PRJ-2026-002"];
+            var proj3 = projects["PRJ-2026-003"];
+
+            var manager1 = users["manager1@sitetrack.demo"];
+            var manager2 = users["manager2@sitetrack.demo"];
+            var eng2 = users["engineer2@sitetrack.demo"];
+
+            var now = DateTime.UtcNow;
+
+            var documents = new List<ProjectDocument>
+            {
+                // Project 1 Documents (Shows Version 1 & Version 2 for the same file name)
+                new()
+                {
+                    ProjectId = proj1.Id,
+                    Name = "Architectural_Plans.pdf",
+                    Category = "Drawings",
+                    FileUrl = "/uploads/documents/proj1_arch_v1.pdf",
+                    Version = 1,
+                    UploadedById = manager1.Id,
+                    UploadedAt = now.AddMonths(-3)
+                },
+                new()
+                {
+                    ProjectId = proj1.Id,
+                    Name = "Architectural_Plans.pdf",
+                    Category = "Drawings",
+                    FileUrl = "/uploads/documents/proj1_arch_v2.pdf",
+                    Version = 2,
+                    UploadedById = manager1.Id,
+                    UploadedAt = now.AddDays(-15)
+                },
+                new()
+                {
+                    ProjectId = proj1.Id,
+                    Name = "Municipality_Building_Permit.pdf",
+                    Category = "Permits",
+                    FileUrl = "/uploads/documents/proj1_permit.pdf",
+                    Version = 1,
+                    UploadedById = manager1.Id,
+                    UploadedAt = now.AddMonths(-3)
+                },
+                new()
+                {
+                    ProjectId = proj1.Id,
+                    Name = "Main_Civil_Contract.pdf",
+                    Category = "Contracts",
+                    FileUrl = "/uploads/documents/proj1_contract.pdf",
+                    Version = 1,
+                    UploadedById = manager1.Id,
+                    UploadedAt = now.AddMonths(-3)
+                },
+
+                // Project 2 Documents
+                new()
+                {
+                    ProjectId = proj2.Id,
+                    Name = "Structural_Calculation_Report.pdf",
+                    Category = "Specifications",
+                    FileUrl = "/uploads/documents/proj2_structural.pdf",
+                    Version = 1,
+                    UploadedById = manager2.Id,
+                    UploadedAt = now.AddMonths(-5)
+                },
+                new()
+                {
+                    ProjectId = proj2.Id,
+                    Name = "Fire_Safety_Approval.pdf",
+                    Category = "Permits",
+                    FileUrl = "/uploads/documents/proj2_fire_safety.pdf",
+                    Version = 1,
+                    UploadedById = eng2.Id,
+                    UploadedAt = now.AddMonths(-4)
+                },
+
+                // Project 3 Documents
+                new()
+                {
+                    ProjectId = proj3.Id,
+                    Name = "Environmental_Impact_Study.pdf",
+                    Category = "Specifications",
+                    FileUrl = "/uploads/documents/proj3_env_study.pdf",
+                    Version = 1,
+                    UploadedById = manager1.Id,
+                    UploadedAt = now.AddDays(-10)
+                }
+            };
+
+            // Seed documents into Documents table
+            context.Documents.AddRange(documents);
+            await context.SaveChangesAsync();
+        }
     }
 }
