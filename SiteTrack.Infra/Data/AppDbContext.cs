@@ -12,6 +12,7 @@ namespace SiteTrack.Infra.Data
         public DbSet<Project> Projects => Set<Project>();
         public DbSet<ProjectTask> Tasks => Set<ProjectTask>();
         public DbSet<ProjectDocument> Documents => Set<ProjectDocument>();
+
         public DbSet<TaskComment> TaskComments => Set<TaskComment>();
         public DbSet<DailyReport> DailyReports => Set<DailyReport>();
 
