@@ -990,5 +990,134 @@ namespace SiteTrack.Infra.Data
             context.Documents.AddRange(documents);
             await context.SaveChangesAsync();
         }
+
+        public static async Task SeedDailyReportsAsync(AppDbContext context)
+        {
+            // 1. Get the two active projects only
+            var project1 = await context.Projects
+                .FirstOrDefaultAsync(p => p.Code == "PRJ-2026-001");
+
+            var project2 = await context.Projects
+                .FirstOrDefaultAsync(p => p.Code == "PRJ-2026-002");
+
+            if (project1 == null || project2 == null)
+                throw new InvalidOperationException(
+                    "Required active projects were not found.");
+
+            // 2. Get engineers who are members of these projects
+            var users = await context.Users
+                .Where(u =>
+                    u.Email == "engineer1@sitetrack.demo" ||
+                    u.Email == "engineer2@sitetrack.demo" ||
+                    u.Email == "engineer3@sitetrack.demo")
+                .ToDictionaryAsync(u => u.Email);
+
+            var engineer1 = users["engineer1@sitetrack.demo"];
+            var engineer2 = users["engineer2@sitetrack.demo"];
+            var engineer3 = users["engineer3@sitetrack.demo"];
+
+            // 3. Demo photo URLs (external placeholder images)
+            var photoUrls = new List<string>
+            {
+                "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1200",
+                "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200"
+            };
+
+            var weatherOptions = new[]
+            {
+                "Sunny",
+                "Cloudy",
+                "Partly Cloudy",
+                "Windy",
+                "Clear"
+            };
+
+            var workDescriptions = new[]
+            {
+                "Concrete pouring and reinforcement work completed.",
+                "Steel reinforcement installation completed on site.",
+                "Masonry work progressed on the ground floor.",
+                "Electrical and plumbing installation continued.",
+                "Foundation inspection and preparation completed.",
+                "Wall plastering and surface preparation completed.",
+                "Formwork installation completed for the next phase.",
+                "Site cleaning and material organization completed.",
+                "Floor preparation and leveling work completed.",
+                "Quality inspection and finishing activities completed."
+            };
+
+            var reports = new List<DailyReport>();
+
+            // 4. Create 10 reports for each active project
+            for (int day = 1; day <= 10; day++)
+            {
+                var reportDate = DateOnly.FromDateTime(
+                    DateTime.UtcNow.AddDays(-day));
+
+                // Alternate between the project's two engineers
+                var project1Author = day % 2 == 0 ? engineer1 : engineer2;
+                var project2Author = day % 2 == 0 ? engineer2 : engineer3;
+
+                var createdAt = DateTime.SpecifyKind(
+                    reportDate.ToDateTime(new TimeOnly(15, 0)),
+                    DateTimeKind.Utc);
+
+                // Project 1
+                reports.Add(new DailyReport
+                {
+                    ProjectId = project1.Id,
+                    AuthorId = project1Author.Id,
+                    ReportDate = reportDate,
+                    Weather = weatherOptions[(day - 1) % weatherOptions.Length],
+                    WorkersCount = 12 + day,
+                    WorkDone = workDescriptions[(day - 1) % workDescriptions.Length],
+                    Problems = day % 3 == 0
+                        ? "Minor material delivery delay."
+                        : null,
+                    PhotoUrls = new List<string>(photoUrls),
+                    CreatedAt = createdAt
+                });
+
+                // Project 2
+                reports.Add(new DailyReport
+                {
+                    ProjectId = project2.Id,
+                    AuthorId = project2Author.Id,
+                    ReportDate = reportDate,
+                    Weather = weatherOptions[day % weatherOptions.Length],
+                    WorkersCount = 15 + day,
+                    WorkDone = workDescriptions[(day + 2) % workDescriptions.Length],
+                    Problems = day % 4 == 0
+                        ? "Minor equipment maintenance required."
+                        : null,
+                    PhotoUrls = new List<string>(photoUrls),
+                    CreatedAt = createdAt
+                });
+            }
+
+            // 5. Avoid duplicate reports if the seeder runs again
+            var existingKeys = (await context.DailyReports
+                .Select(r => new
+                {
+                    r.ProjectId,
+                    r.AuthorId,
+                    r.ReportDate
+                })
+                .ToListAsync())
+                .Select(r => (r.ProjectId, r.AuthorId, r.ReportDate))
+                .ToHashSet();
+
+            var newReports = reports
+                .Where(r => !existingKeys
+                .Contains((r.ProjectId, r.AuthorId, r.ReportDate)))
+                .ToList();
+
+            if (newReports.Count > 0)
+            {
+                await context.DailyReports.AddRangeAsync(newReports);
+                await context.SaveChangesAsync();
+            }
+        }
+
     }
 }
