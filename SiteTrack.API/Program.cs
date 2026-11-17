@@ -61,6 +61,10 @@ namespace sitetrack_02.API
 
                     // 4. Daily Reports
                     await DbInitializer.SeedDailyReportsAsync(context);
+
+                    // 5. Snags & Notifications
+                    await DbInitializer.SeedSnagsAsync(context);
+                    await DbInitializer.SeedNotificationsAsync(context);
                 }
                 catch (Exception ex)
                 {

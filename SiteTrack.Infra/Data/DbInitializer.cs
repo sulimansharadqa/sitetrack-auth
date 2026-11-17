@@ -991,6 +991,201 @@ namespace SiteTrack.Infra.Data
             await context.SaveChangesAsync();
         }
 
+        public static async Task SeedSnagsAsync(AppDbContext context)
+        {
+            if (await context.Snags.AnyAsync())
+                return;
+
+            var projects = await context.Projects
+                .Include(p => p.Members)
+                .OrderBy(p => p.Id)
+                .ToListAsync();
+
+            var users = await context.Users
+                .Include(u => u.Role)
+                .ToListAsync();
+
+            if (projects.Count == 0 || users.Count == 0)
+                return;
+
+            // Helper to pick a valid member from a project (falls back to ManagerId if needed)
+            int GetReporterId(Project project, int index)
+            {
+                var memberIds = project.Members.Select(m => m.UserId).ToList();
+                return memberIds.Count > 0 ? memberIds[index % memberIds.Count] : project.ManagerId;
+            }
+
+            int GetAssigneeId(Project project, int index)
+            {
+                var engineerIds = project.Members
+                    .Where(m => m.UserId != project.ManagerId)
+                    .Select(m => m.UserId)
+                    .ToList();
+
+                return engineerIds.Count > 0 ? engineerIds[index % engineerIds.Count] : project.ManagerId;
+            }
+
+            var now = DateTime.UtcNow;
+
+            SnagSeed[] snagTemplates =
+             [
+                 // --- 4 OPEN SNAGS (Reported with PhotoUrl, not yet assigned) ---
+                 new("Hairline crack in load-bearing column C4", "Basement 1, Grid B4", SnagSeverity.Critical, SnagStatus.Open, 3),
+                new("Exposed electrical conduit near stairwell", "Floor 2, Stairwell A", SnagSeverity.Major, SnagStatus.Open, 5),
+                new("Uneven plaster finish on corridor wall", "Floor 1, North Corridor", SnagSeverity.Minor, SnagStatus.Open, 7),
+                new("Water seepage around roof drainage pipe", "Roof Level, Sector 2", SnagSeverity.Critical, SnagStatus.Open, 2),
+
+                // --- 4 ASSIGNED SNAGS (Assigned to project member with DueDate; 1 reopened) ---
+                new("Missing firestop sealant around HVAC duct", "Floor 3, Mechanical Room", SnagSeverity.Critical, SnagStatus.Assigned, 2),
+                new("Misaligned window frame anchoring bolts", "Floor 2, Room 204", SnagSeverity.Major, SnagStatus.Assigned, -1),
+                new("Damaged ceramic floor tiles near lobby entrance", "Ground Floor, Main Lobby", SnagSeverity.Minor, SnagStatus.Assigned, 1,
+                    Reopen: "Grout color does not match adjacent tiles; redo section."),
+                new("Incomplete waterproofing membrane on balcony", "Floor 4, Suite 401", SnagSeverity.Major, SnagStatus.Assigned, 4),
+
+                // --- 4 FIXED SNAGS (Assignee uploaded AfterPhotoUrl, waiting for PM verify) ---
+                new("Exposed rebar cover below specification", "Foundation Pier P7", SnagSeverity.Critical, SnagStatus.Fixed, -2),
+                new("Leaking P-trap under utility sink", "Floor 1, Janitor Closet", SnagSeverity.Minor, SnagStatus.Fixed, -1),
+                new("Improperly grounded distribution panel", "Basement 1, Electrical Room", SnagSeverity.Major, SnagStatus.Fixed, 1),
+                new("Door frame out of plumb by 8mm", "Floor 3, Room 302", SnagSeverity.Minor, SnagStatus.Fixed, 2),
+
+                // --- 3 CLOSED SNAGS (Verified by PM with ClosedAt recorded) ---
+                new("Concrete honeycombing on retaining wall", "West Perimeter Wall", SnagSeverity.Major, SnagStatus.Closed, -5),
+                new("Missing safety guardrail on scaffolding", "East Elevation, Level 3", SnagSeverity.Critical, SnagStatus.Closed, -7),
+                new("Scratched aluminum handrail finish", "Main Staircase, Level 1-2", SnagSeverity.Minor, SnagStatus.Closed, -4)
+             ];
+
+            var beforePhotoUrls = new[]
+            {
+                "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1200",
+                "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200",
+                "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1200"
+            };
+
+            var afterPhotoUrls = new[]
+            {
+                "https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=1200",
+                "https://images.unsplash.com/photo-1590496793929-36417d3117de?w=1200"
+            };
+
+            var snags = new List<Snag>();
+
+            for (int i = 0; i < snagTemplates.Length; i++)
+            {
+                var item = snagTemplates[i];
+                var project = projects[i % projects.Count]; // Spreads 5 snags across each of the 3 projects
+                var createdAt = now.AddDays(-(14 - i));
+                var isAssignedOrBeyond = item.Status != SnagStatus.Open;
+                var isFixedOrClosed = item.Status is SnagStatus.Fixed or SnagStatus.Closed;
+
+                snags.Add(new Snag
+                {
+                    ProjectId = project.Id,
+                    Title = item.Title,
+                    Location = item.Location,
+                    Severity = item.Severity,
+                    Status = item.Status,
+                    ReportedById = GetReporterId(project, i),
+                    AssignedToId = isAssignedOrBeyond ? GetAssigneeId(project, i) : null,
+                    DueDate = isAssignedOrBeyond ? now.AddDays(item.DaysOffset) : null,
+                    PhotoUrl = beforePhotoUrls[i % beforePhotoUrls.Length],
+                    AfterPhotoUrl = isFixedOrClosed ? afterPhotoUrls[i % afterPhotoUrls.Length] : null,
+                    ReopenReason = item.Reopen,
+                    CreatedAt = createdAt,
+                    ClosedAt = item.Status == SnagStatus.Closed ? now.AddDays(-1) : null
+                });
+            }
+
+            await context.Snags.AddRangeAsync(snags);
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedNotificationsAsync(AppDbContext context)
+        {
+            if (await context.Notifications.AnyAsync())
+                return;
+
+            var users = await context.Users
+                .Include(u => u.Role)
+                .ToListAsync();
+
+            var snags = await context.Snags
+                .OrderBy(s => s.Id)
+                .ToListAsync();
+
+            if (users.Count == 0)
+                return;
+
+            var engineers = users.Where(u => u.Role?.Name == "SiteEngineer" || u.Role?.Name == "Site Engineer").ToList();
+            var managers = users.Where(u => u.Role?.Name == "ProjectManager" || u.Role?.Name == "Project Manager").ToList();
+
+            var targetEngineer = engineers.FirstOrDefault() ?? users.First();
+            var targetManager = managers.FirstOrDefault() ?? users.First();
+            var sampleSnag = snags.FirstOrDefault(s => s.Status == SnagStatus.Assigned);
+
+            var now = DateTime.UtcNow;
+
+            var notifications = new List<Notification>
+    {
+        new()
+        {
+            UserId = targetEngineer.Id,
+            Title = "New Task Assigned",
+            Message = "You have been assigned to 'Pour Foundation Concrete - North Wing'.",
+            Link = "/my-tasks",
+            IsRead = false,
+            CreatedAt = now.AddHours(-5)
+        },
+        new()
+        {
+            UserId = targetEngineer.Id,
+            Title = "Snag Assigned to You",
+            Message = $"You were assigned snag: '{sampleSnag?.Title ?? "Missing firestop sealant"}'.",
+            Link = sampleSnag != null ? $"/projects/{sampleSnag.ProjectId}/snags/{sampleSnag.Id}" : "/projects",
+            IsRead = false,
+            CreatedAt = now.AddHours(-3)
+        },
+        new()
+        {
+            UserId = targetEngineer.Id,
+            Title = "Snag Reopened",
+            Message = "Manager reopened 'Damaged ceramic floor tiles near lobby entrance': Grout color does not match.",
+            Link = "/projects",
+            IsRead = false,
+            CreatedAt = now.AddHours(-1)
+        },
+        new()
+        {
+            UserId = targetEngineer.Id,
+            Title = "Task Returned for Revision",
+            Message = "Manager returned 'Steel Rebar Inspection': Please attach updated test certificate.",
+            Link = "/my-tasks",
+            IsRead = true,
+            CreatedAt = now.AddDays(-1)
+        },
+        new()
+        {
+            UserId = targetManager.Id,
+            Title = "Task Sent for Review",
+            Message = "Site Engineer submitted 'Excavation & Grading Phase 1' for your approval.",
+            Link = "/projects",
+            IsRead = false,
+            CreatedAt = now.AddHours(-2)
+        },
+        new()
+        {
+            UserId = targetManager.Id,
+            Title = "Snag Marked as Fixed",
+            Message = "An after-photo was uploaded for 'Exposed rebar cover below specification'. Ready to verify.",
+            Link = "/projects",
+            IsRead = true,
+            CreatedAt = now.AddDays(-1)
+        }
+    };
+
+            await context.Notifications.AddRangeAsync(notifications);
+            await context.SaveChangesAsync();
+        }
+
         public static async Task SeedDailyReportsAsync(AppDbContext context)
         {
             // 1. Get the two active projects only
@@ -1118,6 +1313,13 @@ namespace SiteTrack.Infra.Data
                 await context.SaveChangesAsync();
             }
         }
+        private sealed record SnagSeed(
+            string Title,
+            string Location,
+            SnagSeverity Severity,
+            SnagStatus Status,
+            int DaysOffset,
+            string? Reopen = null);
 
     }
 }
