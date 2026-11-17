@@ -39,40 +39,6 @@ namespace sitetrack_02.API
 
 
 
-            // Seed database on startup
-            using (var scope = app.Services.CreateScope())
-            {
-                var services = scope.ServiceProvider;
-                try
-                {
-                    var context = services.GetRequiredService<AppDbContext>();
-                    var configuration = services.GetRequiredService<IConfiguration>();
-
-                    // 1. Roles & Users
-                    await DbInitializer.SeedRolesAsync(context);
-                    await DbInitializer.SeedUsersAsync(context, configuration);
-
-                    // 2.  Projects & Memberships
-                    await DbInitializer.SeedProjectsAsync(context);
-
-                    // 3. Tasks & Documents
-                    await DbInitializer.SeedTasksAsync(context);
-                    await DbInitializer.SeedDocumentsAsync(context);
-
-                    // 4. Daily Reports
-                    await DbInitializer.SeedDailyReportsAsync(context);
-
-                    // 5. Snags & Notifications
-                    await DbInitializer.SeedSnagsAsync(context);
-                    await DbInitializer.SeedNotificationsAsync(context);
-                }
-                catch (Exception ex)
-                {
-                    var logger = services.GetRequiredService<ILogger<Program>>();
-                    logger.LogError(ex, "An error occurred while seeding the database.");
-                }
-            }
-
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
