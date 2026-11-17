@@ -37,6 +37,10 @@ namespace SiteTrack.Infra.Data.Configurations
                 .WithMany()
                 .HasForeignKey(d => d.UploadedById)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Ensures strict version sequencing per project file name
+            builder.HasIndex(d => new { d.ProjectId, d.Name, d.Version })
+                .IsUnique();
         }
     }
 }

@@ -50,6 +50,9 @@ namespace SiteTrack.Infra.Data.Configurations
                 .WithOne(c => c.Task)
                 .HasForeignKey(c => c.TaskId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Performance index for task filtering & Hangfire overdue jobs
+            builder.HasIndex(t => new { t.ProjectId, t.Status, t.DueDate });
         }
     }
 }
