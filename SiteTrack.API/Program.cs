@@ -1,6 +1,8 @@
 
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
 
 namespace sitetrack_02.API
@@ -30,7 +32,7 @@ namespace sitetrack_02.API
 
             builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-
+            builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectDtoValidator>();
 
 
             var app = builder.Build(); //==================================================
