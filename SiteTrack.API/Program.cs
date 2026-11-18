@@ -4,6 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
+using SiteTrack.Core.Services;
+using SiteTrack.Infra.Service;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace sitetrack_02.API
 {
@@ -12,7 +17,11 @@ namespace sitetrack_02.API
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-
+          
+            // Register the authentication service for dependency injection
+            builder.Services.AddScoped<IAuthService, AuthService>();
+          
+            
             // Add services to the container.
 
             builder.Services.AddControllers();
@@ -20,6 +29,8 @@ namespace sitetrack_02.API
             builder.Services.AddOpenApi();
 
             builder.Services.AddEndpointsApiExplorer(); // Important for minimal APIs + Swagger
+
+
             builder.Services.AddSwaggerGen(options =>
             {
                 options.SwaggerDoc("v1", new()
@@ -28,9 +39,51 @@ namespace sitetrack_02.API
                     Version = "v1",
                     Description = "Construction Workflow & Monitoring System API built with ASP.NET Core 10"
                 });
+
+                // Define JWT Bearer Authentication
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token"
+                });
+
+                // Apply JWT authentication to Swagger
+                options.AddSecurityRequirement(document =>
+                    new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                    });
             });
 
+
             builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+            // Configure JWT Bearer Authentication
+            builder.Services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(
+                            Convert.FromBase64String(builder.Configuration["Jwt:Key"]!)
+                        ),
+
+                        ValidateIssuer = true,
+                        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+                        ValidateAudience = true,
+                        ValidAudience = builder.Configuration["Jwt:Audience"],
+
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
 
             builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectDtoValidator>();
 
@@ -55,8 +108,11 @@ namespace sitetrack_02.API
 
             app.UseHttpsRedirection();
 
-            app.UseAuthorization();
+            // Authenticate the user using the JWT Bearer token
+            app.UseAuthentication();
 
+            // Apply authorization rules based on the authenticated user's claims and roles
+            app.UseAuthorization();
 
             app.MapControllers();
 
