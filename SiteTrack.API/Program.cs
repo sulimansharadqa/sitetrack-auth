@@ -1,6 +1,8 @@
 
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Service;
@@ -82,6 +84,8 @@ namespace sitetrack_02.API
                         ClockSkew = TimeSpan.Zero
                     };
                 });
+
+            builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectDtoValidator>();
 
 
             var app = builder.Build(); //==================================================
