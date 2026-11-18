@@ -1,9 +1,12 @@
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SiteTrack.Core.Repository;
+using SiteTrack.Core.Validators;
+using SiteTrack.Infra.Data;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
@@ -97,6 +100,8 @@ namespace sitetrack_02.API
                         ClockSkew = TimeSpan.Zero
                     };
                 });
+
+            builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectDtoValidator>();
 
 
 
