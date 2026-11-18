@@ -2,7 +2,7 @@
 
 namespace SiteTrack.Core.DTOs
 {
-    public record CreateProjectDtos(
+    public record CreateProjectDto(
         string Name,
         string Code,
         string ClientName,
@@ -13,7 +13,7 @@ namespace SiteTrack.Core.DTOs
         string? CoverPhotoUrl
         );
 
-    public record UpdateProjectDtos(
+    public record UpdateProjectDto(
         string Name,
         string ClientName,
         string Location,
