@@ -1,23 +1,34 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace sitetrack_02.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
     public class TestController : ControllerBase
     {
-        [HttpGet("secure")]
-        public IActionResult Secure()
+        // Admin only
+        [Authorize(Roles = "Admin")]
+        [HttpGet("admin")]
+        public IActionResult Admin()
         {
-            return Ok(new
-            {
-                message = "JWT Authentication is working!",
-                user = User.Identity?.Name,
-                isAuthenticated = User.Identity?.IsAuthenticated
-            });
+            return Ok("Welcome Admin!");
+        }
+
+        // Project Manager only
+        [Authorize(Roles = "Project Manager")]
+        [HttpGet("manager")]
+        public IActionResult Manager()
+        {
+            return Ok("Welcome Project Manager!");
+        }
+
+        // Site Engineer only
+        [Authorize(Roles = "Site Engineer")]
+        [HttpGet("engineer")]
+        public IActionResult Engineer()
+        {
+            return Ok("Welcome Site Engineer!");
         }
     }
 }

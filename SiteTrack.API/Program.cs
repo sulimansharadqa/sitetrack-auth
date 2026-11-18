@@ -1,12 +1,17 @@
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
-using SiteTrack.Infra.Data;
-using SiteTrack.Core.Services;
-using SiteTrack.Infra.Service;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using SiteTrack.Core.Repository;
+using SiteTrack.Core.Services;
+using SiteTrack.Infra.Data;
+using SiteTrack.Infra.Repository;
+using SiteTrack.Infra.Service;
 using System.Text;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using SiteTrack.Core.DTOs;
 
 namespace sitetrack_02.API
 {
@@ -18,8 +23,18 @@ namespace sitetrack_02.API
           
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
-          
-            
+
+            // Register UserService in the Dependency Injection container
+            // Scoped: Creates one instance per HTTP request.
+            builder.Services.AddScoped<IUserService, UserService>();
+            // Register UserRepository in the Dependency Injection container
+            // Scoped: Creates one instance per HTTP request.
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+            // Register FluentValidation validators from the Core assembly
+            builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
+
+
             // Add services to the container.
 
             builder.Services.AddControllers();
@@ -82,6 +97,11 @@ namespace sitetrack_02.API
                         ClockSkew = TimeSpan.Zero
                     };
                 });
+
+
+
+
+
 
 
             var app = builder.Build(); //==================================================
