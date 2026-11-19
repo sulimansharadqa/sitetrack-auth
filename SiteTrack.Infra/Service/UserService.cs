@@ -9,9 +9,10 @@ using SiteTrack.Infra.Repository;
 namespace SiteTrack.Infra.Service
 {
     public class UserService(
-    IUserRepository userRepository,
-    IValidator<CreateUserRequestDto> createValidator)
-    : IUserService
+     IUserRepository userRepository,
+     IValidator<CreateUserRequestDto> createValidator,
+     IValidator<UpdateUserRequestDto> updateValidator)
+     : IUserService
     {
         public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto)
         {
@@ -79,6 +80,73 @@ namespace SiteTrack.Infra.Service
             }
 
             return UserMapping.ToResponseDto(user);
+        }
+
+
+
+
+        // Searches for users based on the provided search term.
+
+        public async Task<List<UserResponseDto>> SearchUsersAsync(string searchTerm)
+        {
+            if (string.IsNullOrWhiteSpace(searchTerm))
+            {
+                return new List<UserResponseDto>();
+            }
+
+            var users = await userRepository.SearchAsync(searchTerm.Trim());
+
+            return users
+                .Select(u => UserMapping.ToResponseDto(u))
+                .ToList();
+        }
+
+
+        public async Task<UserResponseDto?> UpdateMyProfileAsync(
+    int userId,
+    UpdateUserRequestDto dto)
+        {
+            var validationResult = await updateValidator.ValidateAsync(dto);
+
+            if (!validationResult.IsValid)
+            {
+                throw new ValidationException(validationResult.Errors);
+            }
+
+            var user = await userRepository.GetByIdAsync(userId);
+
+            if (user == null)
+            {
+                return null;
+            }
+
+            var email = dto.Email.Trim().ToLowerInvariant();
+
+            var emailExists = await userRepository
+                .EmailExistsForOtherUserAsync(email, userId);
+
+            if (emailExists)
+            {
+                throw new DuplicateEmailException();
+            }
+
+            user.FullName = dto.FullName.Trim();
+            user.Email = email;
+            user.PhoneNumber = dto.PhoneNumber.Trim();
+            user.PhotoUrl = dto.PhotoUrl;
+
+            if (!string.IsNullOrWhiteSpace(dto.Password))
+            {
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            }
+
+            await userRepository.UpdateAsync(user);
+
+            var updatedUser = await userRepository.GetByIdWithRoleAsync(userId);
+
+            return updatedUser == null
+                ? null
+                : UserMapping.ToResponseDto(updatedUser);
         }
 
 

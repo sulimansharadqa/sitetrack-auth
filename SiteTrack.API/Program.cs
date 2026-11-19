@@ -8,11 +8,9 @@ using SiteTrack.Core.Repository;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
 using SiteTrack.Core.Services;
-using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using System.Text;
-using FluentValidation;
 using FluentValidation.AspNetCore;
 using SiteTrack.Core.DTOs;
 

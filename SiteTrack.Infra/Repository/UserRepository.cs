@@ -61,5 +61,45 @@ namespace SiteTrack.Infra.Repository
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Id == userId);
         }
+
+        public async Task<List<User>> SearchAsync(string searchTerm)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u =>
+                    EF.Functions.ILike(u.FullName, $"%{searchTerm}%") ||
+                    EF.Functions.ILike(u.Email, $"%{searchTerm}%"))
+                .OrderBy(u => u.FullName)
+                .ToListAsync();
+        }
+
+
+        // Checks whether the email is already used by another user.
+        // Excludes the current user from the check.
+        public async Task<bool> EmailExistsForOtherUserAsync(string email, int userId)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.Email == email && u.Id != userId);
+        }
+
+
+        // Retrieves a user by ID.
+        // Returns null if the user does not exist.
+        public async Task<User?> GetByIdAsync(int userId)
+        {
+            return await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
+
+
+
+        // Updates an existing user and saves the changes to the database.
+        public async Task UpdateAsync(User user)
+        {
+            _context.Users.Update(user);
+
+            await _context.SaveChangesAsync();
+        }
     }
 }

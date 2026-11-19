@@ -15,5 +15,13 @@ namespace SiteTrack.Core.Repository
         Task<List<User>> GetAllAsync();
 
         Task<User?> GetByIdWithRoleAsync(int userId);
+
+        Task<List<User>> SearchAsync(string searchTerm);
+
+        Task<bool> EmailExistsForOtherUserAsync(string email, int userId);
+        Task<User?> GetByIdAsync(int userId);
+
+        Task UpdateAsync(User user);
+
     }
 }

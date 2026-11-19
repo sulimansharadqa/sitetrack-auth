@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Service;
-using FluentValidation;
+using System.Security.Claims;
 
 namespace SiteTrack.API.Controllers
 {
@@ -76,5 +77,62 @@ namespace SiteTrack.API.Controllers
 
             return Ok(user);
         }
+
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("search")]
+        public async Task<ActionResult<List<UserResponseDto>>> SearchUsers(
+    [FromQuery] string searchTerm)
+        {
+            var users = await _userService.SearchUsersAsync(searchTerm);
+
+            return Ok(users);
+        }
+
+
+
+
+
+        [Authorize]
+        [HttpPut("me/profile")]
+        public async Task<ActionResult<UserResponseDto>> UpdateMyProfile(
+    [FromBody] UpdateUserRequestDto dto)
+        {
+            try
+            {
+                var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (!int.TryParse(userIdValue, out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                var updatedUser = await _userService.UpdateMyProfileAsync(userId, dto);
+
+                if (updatedUser == null)
+                {
+                    return NotFound(new { message = "User not found." });
+                }
+
+                return Ok(updatedUser);
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(new
+                {
+                    errors = ex.Errors.Select(e => new
+                    {
+                        field = e.PropertyName,
+                        message = e.ErrorMessage
+                    })
+                });
+            }
+            catch (DuplicateEmailException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+
     }
 }
