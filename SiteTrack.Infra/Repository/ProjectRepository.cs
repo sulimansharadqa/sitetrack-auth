@@ -1,13 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Entities;
+using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using SiteTrack.Core.Mappings;
-using SiteTrack.Core.Entities;
 
 namespace SiteTrack.Infra.Repository
 {
@@ -46,10 +43,10 @@ namespace SiteTrack.Infra.Repository
             // 2. Search by Name or Code
             if (!string.IsNullOrWhiteSpace(parameters.Search))
             {
-                var searchTerm = parameters.Search.Trim().ToLower();
+                var pattern = $"%{parameters.Search.Trim()}%";
                 query = query.Where(p =>
-                    p.Name.ToLower().Contains(searchTerm) ||
-                    p.Code.ToLower().Contains(searchTerm));
+                    EF.Functions.ILike(p.Name, pattern) ||
+                    EF.Functions.ILike(p.Code, pattern));
             }
 
             // 3. Filters: Status & ManagerId
