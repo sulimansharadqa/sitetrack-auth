@@ -32,6 +32,9 @@ namespace sitetrack_02.API
             // Scoped: Creates one instance per HTTP request.
             builder.Services.AddScoped<IUserRepository, UserRepository>();
 
+            // Register ProjectRepository in the Dependency Injection container
+            builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
