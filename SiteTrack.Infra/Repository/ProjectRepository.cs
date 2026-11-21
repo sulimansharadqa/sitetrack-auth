@@ -156,7 +156,6 @@ namespace SiteTrack.Infra.Repository
 
         public async Task UpdateAsync(Project project)
         {
-            db.Projects.Update(project);
             await db.SaveChangesAsync();
         }
 
