@@ -30,7 +30,7 @@ namespace SiteTrack.Infra.Repository
             {
                 // Admin sees all projects (no filter)
             }
-            else if (string.Equals(userRole, "ProjectManager", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(userRole, "Project Manager", StringComparison.OrdinalIgnoreCase))
             {
                 query = query.Where(p =>
                     p.ManagerId == currentUserId ||
