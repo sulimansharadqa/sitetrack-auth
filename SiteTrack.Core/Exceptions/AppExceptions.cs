@@ -1,4 +1,5 @@
-﻿namespace SiteTrack.Core.Exceptions
+﻿
+namespace SiteTrack.Core.Exceptions
 {
     // Not Found - 404
     public class NotFoundException : Exception
@@ -49,6 +50,24 @@
     public class DomainValidationException : Exception
     {
         public DomainValidationException(string message)
+            : base(message)
+        {
+        }
+    }
+
+    // Invalid File - 400
+    public class InvalidFileException : Exception
+    {
+        public InvalidFileException(string message)
+            : base(message)
+        {
+        }
+    }
+
+    // Duplicate Email - 409
+    public class DuplicateEmailException : Exception
+    {
+        public DuplicateEmailException(string message)
             : base(message)
         {
         }
