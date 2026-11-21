@@ -101,5 +101,39 @@ namespace SiteTrack.Infra.Repository
 
             await _context.SaveChangesAsync();
         }
+
+        // Deactivates an existing user account.
+        // Activates or deactivates a user account.
+        public async Task<bool> SetUserActiveStatusAsync(
+            int userId,
+            bool isActive)
+        {
+            // Find the user by ID.
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            // Return false if the user does not exist.
+            if (user == null)
+            {
+                return false;
+            }
+
+            // Update the user's active status.
+            user.IsActive = isActive;
+
+            // Save the changes to the database.
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+
+
+
+
+
+
+
     }
 }

@@ -156,6 +156,33 @@ namespace SiteTrack.API.Controllers
         }
 
 
+        // Allows only Admins to activate or deactivate a user.
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/status")]
+        public async Task<IActionResult> SetUserActiveStatus(
+            int id,
+            [FromBody] UpdateUserStatusRequestDto dto)
+        {
+            // Update the user's active status through the service.
+            var result = await _userService.SetUserActiveStatusAsync(
+                id,
+                dto.IsActive);
+
+            // Return 404 if the user does not exist.
+            if (!result)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            // Return success message.
+            return Ok(new
+            {
+                message = dto.IsActive
+                    ? "User account activated successfully."
+                    : "User account deactivated successfully."
+            });
+        }
+
 
 
     }

@@ -201,12 +201,24 @@ namespace SiteTrack.Infra.Service
                 : UserMapping.ToResponseDto(updatedUser);
         }
 
+     
+        // Activates or deactivates a user account.
+        public async Task<bool> SetUserActiveStatusAsync(
+            int userId,
+            bool isActive)
+        {
+            // Update the user's active status through the repository.
+            var result = await userRepository.SetUserActiveStatusAsync(
+                userId,
+                isActive);
 
+            // Return false if the user does not exist.
+            if (!result)
+            {
+                return false;
+            }
 
-
-
-
-
-
+            return true;
+        }
     }
 }

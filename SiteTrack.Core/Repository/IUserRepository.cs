@@ -23,5 +23,9 @@ namespace SiteTrack.Core.Repository
 
         Task UpdateAsync(User user);
 
+        // Deactivates an existing user account.
+        // Changes the active status of a user account.
+        Task<bool> SetUserActiveStatusAsync(int userId, bool isActive);
+
     }
 }
