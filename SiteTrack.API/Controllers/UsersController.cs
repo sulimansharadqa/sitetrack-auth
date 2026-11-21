@@ -133,6 +133,30 @@ namespace SiteTrack.API.Controllers
             }
         }
 
+        // Allows only Admins to change a user's role.
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/role")]
+        public async Task<ActionResult<UserResponseDto>> ChangeUserRole(
+            int id,
+            [FromBody] ChangeUserRoleRequestDto dto)
+        {
+            // Call the service to change the user's role.
+            var updatedUser = await _userService.ChangeUserRoleAsync(
+                id,
+                dto.RoleId);
+
+            // Return 404 if the user does not exist.
+            if (updatedUser == null)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            // Return the updated user.
+            return Ok(updatedUser);
+        }
+
+
+
 
     }
 }

@@ -11,7 +11,8 @@ namespace SiteTrack.Infra.Service
     public class UserService(
      IUserRepository userRepository,
      IValidator<CreateUserRequestDto> createValidator,
-     IValidator<UpdateUserRequestDto> updateValidator)
+     IValidator<UpdateUserRequestDto> updateValidator,
+     IValidator<ChangeUserRoleRequestDto> changeUserRoleValidator)
      : IUserService
     {
         public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto)
@@ -30,7 +31,7 @@ namespace SiteTrack.Infra.Service
 
             if (emailExists)
             {
-                throw new DuplicateEmailException();
+                throw new DuplicateEmailException("Email already exists.");
             }
 
 
@@ -127,7 +128,7 @@ namespace SiteTrack.Infra.Service
 
             if (emailExists)
             {
-                throw new DuplicateEmailException();
+                throw new DuplicateEmailException("Email already exists.");
             }
 
             user.FullName = dto.FullName.Trim();
@@ -148,6 +149,63 @@ namespace SiteTrack.Infra.Service
                 ? null
                 : UserMapping.ToResponseDto(updatedUser);
         }
+
+        // Changes the role assigned to an existing user.
+        public async Task<UserResponseDto?> ChangeUserRoleAsync(
+            int userId,
+            int roleId)
+        {
+            // Validate the incoming role ID.
+              var validationResult = await changeUserRoleValidator.ValidateAsync(
+                  new ChangeUserRoleRequestDto { RoleId = roleId });
+
+            if (!validationResult.IsValid)
+            {
+                throw new ValidationException(validationResult.Errors);
+            }
+
+            // Retrieve the user from the database.
+            var user = await userRepository.GetByIdAsync(userId);
+
+            if (user == null)
+            {
+                return null;
+            }
+
+            // Check whether the requested role exists.
+            var roleExists = await userRepository.RoleExistsAsync(roleId);
+
+            if (!roleExists)
+            {
+                // Return a validation error when the role does not exist.
+                throw new ValidationException(
+                    new[]
+                    {
+        new FluentValidation.Results.ValidationFailure(
+            "RoleId",
+            "The selected role does not exist.")
+                    });
+            }
+
+            // Update the user's role.
+            user.RoleId = roleId;
+
+            // Save the changes to the database.
+            await userRepository.UpdateAsync(user);
+
+            // Retrieve the updated user with role information.
+            var updatedUser = await userRepository.GetByIdWithRoleAsync(userId);
+
+            return updatedUser == null
+                ? null
+                : UserMapping.ToResponseDto(updatedUser);
+        }
+
+
+
+
+
+
 
 
     }
