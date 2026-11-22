@@ -19,4 +19,12 @@ public interface IUserService
     // Deactivates a user account.
     // Changes the active status of a user account.
     Task<bool> SetUserActiveStatusAsync(int userId, bool isActive);
+
+
+
+    Task<UserResponseDto?> UploadProfilePhotoAsync(
+    int userId,
+    Stream fileStream,
+    string fileName,
+    long fileLength);
 }

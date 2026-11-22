@@ -185,5 +185,48 @@ namespace SiteTrack.API.Controllers
 
 
 
+        [Authorize]
+        [HttpPost("me/profile/photo")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<UserResponseDto>> UploadProfilePhoto(
+            IFormFile photo)
+        {
+            // Get the authenticated user's ID from the JWT.
+            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdValue, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            // Check whether a photo was uploaded.
+            if (photo == null || photo.Length == 0)
+            {
+                return BadRequest(new
+                {
+                    message = "Please select an image."
+                });
+            }
+
+            // Upload the photo through the user service.
+            await using var stream = photo.OpenReadStream();
+
+            var updatedUser = await _userService.UploadProfilePhotoAsync(
+                userId,
+                stream,
+                photo.FileName,
+                photo.Length);
+
+            // Return 404 if the user does not exist.
+            if (updatedUser == null)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            return Ok(updatedUser);
+        }
+
+
+
     }
 }

@@ -12,7 +12,8 @@ namespace SiteTrack.Infra.Service
      IUserRepository userRepository,
      IValidator<CreateUserRequestDto> createValidator,
      IValidator<UpdateUserRequestDto> updateValidator,
-     IValidator<ChangeUserRoleRequestDto> changeUserRoleValidator)
+     IValidator<ChangeUserRoleRequestDto> changeUserRoleValidator,
+          IFileStorageService fileStorageService)
      : IUserService
     {
         public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto)
@@ -219,6 +220,52 @@ namespace SiteTrack.Infra.Service
             }
 
             return true;
+        }
+
+
+
+
+        // Uploads a profile photo for the specified user.
+        public async Task<UserResponseDto?> UploadProfilePhotoAsync(
+            int userId,
+            Stream fileStream,
+            string fileName,
+            long fileLength)
+        {
+            // Find the user.
+            var user = await userRepository.GetByIdAsync(userId);
+
+            if (user == null)
+                return null;
+
+            // Save the new profile photo.
+            var photoUrl = await fileStorageService.SaveFileAsync(
+                fileStream,
+                fileName,
+                fileLength,
+                "users");
+
+            // Keep the old photo URL.
+            var oldPhotoUrl = user.PhotoUrl;
+
+            // Update the user's photo URL.
+            user.PhotoUrl = photoUrl;
+
+            // Save the changes in the database.
+            await userRepository.UpdateAsync(user);
+
+            // Delete the old photo after the new one is saved.
+            if (!string.IsNullOrWhiteSpace(oldPhotoUrl))
+            {
+                fileStorageService.DeleteFile(oldPhotoUrl);
+            }
+
+            // Get the updated user with role information.
+            var updatedUser = await userRepository.GetByIdWithRoleAsync(userId);
+
+            return updatedUser == null
+                ? null
+                : UserMapping.ToResponseDto(updatedUser);
         }
     }
 }
