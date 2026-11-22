@@ -103,6 +103,9 @@ namespace SiteTrack.Core.DTOs
         DateTime CreatedAt
     );
 
+    // DTO for PATCH /api/projects/{id}/status
+    public record ChangeProjectStatusDto(ProjectStatus Status);
+
     // Query parameters for pagination, search, filtering, and sorting
     public record ProjectQueryParameters(
         int Page = 1,

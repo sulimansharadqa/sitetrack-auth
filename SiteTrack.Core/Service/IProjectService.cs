@@ -1,5 +1,6 @@
 ﻿using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
+using SiteTrack.Core.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -30,6 +31,13 @@ namespace SiteTrack.Core.Service
         Task UpdateAsync(
             int id,
             UpdateProjectDto dto,
+            int currentUserId,
+            string currentUserRole);
+
+        // Change project status (Planning, Active, OnHold, Completed)
+        Task ChangeStatusAsync(
+            int id,
+            ProjectStatus newStatus,
             int currentUserId,
             string currentUserRole);
 

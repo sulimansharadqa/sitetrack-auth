@@ -94,6 +94,33 @@ namespace SiteTrack.Infra.Service
             await projectRepository.UpdateAsync(project);
         }
 
+        // PATCH /api/projects/{id}/status: Change status between Planning, Active, OnHold, Completed
+        public async Task ChangeStatusAsync(
+            int id,
+            ProjectStatus newStatus,
+            int currentUserId,
+            string currentUserRole)
+        {
+            var project = await projectRepository.GetByIdAsync(id)
+                ?? throw new NotFoundException($"Project with ID {id} was not found.");
+
+            // Permissions check: Only Admin or the project's assigned Manager can change its status
+            if (!string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) &&
+                project.ManagerId != currentUserId)
+            {
+                throw new ForbiddenException("Only the project manager or an Admin can change this project's status.");
+            }
+
+            // Section 5.1: Completed project becomes read-only
+            if (project.Status == ProjectStatus.Completed)
+            {
+                throw new BadRequestException("Completed project is read-only.");
+            }
+
+            project.Status = newStatus;
+            await projectRepository.UpdateAsync(project);
+        }
+
         // Delete project (Admin only)
         public async Task DeleteAsync(int id, string currentUserRole)
         {
