@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace SiteTrack.Core.DTOs
+namespace SiteTrack.Core.Dtos.UserDtos
 {
     public class CreateUserRequestDto
     {

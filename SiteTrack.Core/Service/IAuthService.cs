@@ -1,4 +1,4 @@
-﻿using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.Dtos.JwtDtos;
 
 namespace SiteTrack.Core.Services
 {

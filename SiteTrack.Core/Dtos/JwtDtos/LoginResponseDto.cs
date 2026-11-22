@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 
 
-namespace SiteTrack.Core.DTOs
+namespace SiteTrack.Core.Dtos.JwtDtos
 {
     public class LoginResponseDto
     {

@@ -1,4 +1,4 @@
-﻿using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.Dtos.UserDtos;
 using SiteTrack.Core.Entities;
 
 namespace SiteTrack.Infra.Mappings

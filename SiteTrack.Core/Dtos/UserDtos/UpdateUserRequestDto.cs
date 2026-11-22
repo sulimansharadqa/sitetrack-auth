@@ -1,4 +1,4 @@
-﻿namespace SiteTrack.Core.DTOs
+﻿namespace SiteTrack.Core.Dtos.UserDtos
 {
     public class UpdateUserRequestDto
     {

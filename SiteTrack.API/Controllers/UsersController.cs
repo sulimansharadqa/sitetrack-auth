@@ -1,7 +1,8 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Dtos.RoleDtos;
+using SiteTrack.Core.Dtos.UserDtos;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Service;

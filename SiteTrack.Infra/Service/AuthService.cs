@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Data;
 using System.Threading.Tasks;
@@ -8,6 +7,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
+using SiteTrack.Core.Dtos.JwtDtos;
 
 
 namespace SiteTrack.Infra.Service
