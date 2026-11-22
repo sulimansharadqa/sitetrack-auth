@@ -1,11 +1,9 @@
 
 using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
 using SiteTrack.Core.Services;
@@ -13,9 +11,8 @@ using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
-using sitetrack_02.API.Middleware;
-using System.Text;
 using SiteTrack.Infra.Storage;
+using sitetrack_02.API.Middleware;
 namespace sitetrack_02.API
 {
     public class Program
@@ -23,7 +20,7 @@ namespace sitetrack_02.API
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-          
+
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -54,7 +51,11 @@ namespace sitetrack_02.API
 
             // Add services to the container.
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                });
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
