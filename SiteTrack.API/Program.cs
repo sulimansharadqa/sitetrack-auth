@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Repository;
+using SiteTrack.Core.Service;
 using SiteTrack.Core.Services;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
@@ -35,6 +36,9 @@ namespace sitetrack_02.API
 
             // Register ProjectRepository in the Dependency Injection container
             builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+
+            // Register ProjectService in the Dependency Injection container
+            builder.Services.AddScoped<IProjectService, ProjectService>();
 
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
@@ -138,6 +142,9 @@ namespace sitetrack_02.API
 
             // Handle application exceptions globally.
             app.UseExceptionHandler();
+
+            // Enable serving uploaded photos and documents from wwwroot/
+            app.UseStaticFiles();
 
             app.UseHttpsRedirection();
 
