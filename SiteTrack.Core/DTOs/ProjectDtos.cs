@@ -46,7 +46,6 @@ namespace SiteTrack.Core.DTOs
 
     // Full project overview page (Details + Members + Progress % + Latest Daily Reports + Open Snags)
     public record ProjectDetailDto(
-        // Summary card
         int Id,
         string Name,
         string Code,
@@ -62,7 +61,6 @@ namespace SiteTrack.Core.DTOs
         int TotalTasksCount,
         int DoneTasksCount,
         double ProgressPercent,
-        // Full details page
         List<ProjectMemberSummaryDto> Members,
         List<ProjectDailyReportSummaryDto> LatestDailyReports,
         List<ProjectOpenSnagSummaryDto> OpenSnags
@@ -104,6 +102,9 @@ namespace SiteTrack.Core.DTOs
         string PhotoUrl,
         DateTime CreatedAt
     );
+
+    // DTO for PATCH /api/projects/{id}/status
+    public record ChangeProjectStatusDto(ProjectStatus Status);
 
     // Query parameters for pagination, search, filtering, and sorting
     public record ProjectQueryParameters(

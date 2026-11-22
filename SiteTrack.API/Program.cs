@@ -1,20 +1,18 @@
 
 using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Repository;
+using SiteTrack.Core.Service;
 using SiteTrack.Core.Services;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
-using sitetrack_02.API.Middleware;
-using System.Text;
 using SiteTrack.Infra.Storage;
+using sitetrack_02.API.Middleware;
 namespace sitetrack_02.API
 {
     public class Program
@@ -22,7 +20,7 @@ namespace sitetrack_02.API
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-          
+
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -32,6 +30,12 @@ namespace sitetrack_02.API
             // Register UserRepository in the Dependency Injection container
             // Scoped: Creates one instance per HTTP request.
             builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+            // Register ProjectRepository in the Dependency Injection container
+            builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+
+            // Register ProjectService in the Dependency Injection container
+            builder.Services.AddScoped<IProjectService, ProjectService>();
 
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
@@ -47,7 +51,11 @@ namespace sitetrack_02.API
 
             // Add services to the container.
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                });
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
@@ -138,6 +146,9 @@ namespace sitetrack_02.API
 
             // Handle application exceptions globally.
             app.UseExceptionHandler();
+            app.UseStaticFiles();
+
+            // Enable serving uploaded photos and documents from wwwroot/
             app.UseStaticFiles();
 
             app.UseHttpsRedirection();
