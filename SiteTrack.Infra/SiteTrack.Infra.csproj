@@ -14,8 +14,12 @@
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
 	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\SiteTrack.Core\SiteTrack.Core.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SiteTrack.Core\SiteTrack.Core.csproj" />
+	</ItemGroup>
 
 </Project>

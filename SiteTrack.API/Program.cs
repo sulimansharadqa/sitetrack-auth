@@ -15,7 +15,7 @@ using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using sitetrack_02.API.Middleware;
 using System.Text;
-
+using SiteTrack.Infra.Storage;
 namespace sitetrack_02.API
 {
     public class Program
@@ -45,6 +45,9 @@ namespace sitetrack_02.API
 
             // Register the global exception handler.
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+            // Register the LocalFileStorageService for dependency injection
+            builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
 
             // Register Problem Details services.
             builder.Services.AddProblemDetails();
@@ -142,6 +145,7 @@ namespace sitetrack_02.API
 
             // Handle application exceptions globally.
             app.UseExceptionHandler();
+            app.UseStaticFiles();
 
             // Enable serving uploaded photos and documents from wwwroot/
             app.UseStaticFiles();
