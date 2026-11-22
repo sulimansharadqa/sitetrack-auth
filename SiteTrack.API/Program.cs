@@ -1,18 +1,19 @@
 
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using FluentValidation;
+using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Repository;
+using SiteTrack.Core.Services;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
-using SiteTrack.Core.Services;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
+using sitetrack_02.API.Middleware;
 using System.Text;
-using FluentValidation.AspNetCore;
-using SiteTrack.Core.DTOs;
 
 namespace sitetrack_02.API
 {
@@ -38,6 +39,11 @@ namespace sitetrack_02.API
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
+            // Register the global exception handler.
+            builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+            // Register Problem Details services.
+            builder.Services.AddProblemDetails();
 
             // Add services to the container.
 
@@ -127,6 +133,11 @@ namespace sitetrack_02.API
                     options.RoutePrefix = string.Empty; // Swagger at root
                 });
             }
+
+
+
+            // Handle application exceptions globally.
+            app.UseExceptionHandler();
 
             app.UseHttpsRedirection();
 

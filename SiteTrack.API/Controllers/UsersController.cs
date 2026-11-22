@@ -133,6 +133,57 @@ namespace SiteTrack.API.Controllers
             }
         }
 
+        // Allows only Admins to change a user's role.
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/role")]
+        public async Task<ActionResult<UserResponseDto>> ChangeUserRole(
+            int id,
+            [FromBody] ChangeUserRoleRequestDto dto)
+        {
+            // Call the service to change the user's role.
+            var updatedUser = await _userService.ChangeUserRoleAsync(
+                id,
+                dto.RoleId);
+
+            // Return 404 if the user does not exist.
+            if (updatedUser == null)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            // Return the updated user.
+            return Ok(updatedUser);
+        }
+
+
+        // Allows only Admins to activate or deactivate a user.
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/status")]
+        public async Task<IActionResult> SetUserActiveStatus(
+            int id,
+            [FromBody] UpdateUserStatusRequestDto dto)
+        {
+            // Update the user's active status through the service.
+            var result = await _userService.SetUserActiveStatusAsync(
+                id,
+                dto.IsActive);
+
+            // Return 404 if the user does not exist.
+            if (!result)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            // Return success message.
+            return Ok(new
+            {
+                message = dto.IsActive
+                    ? "User account activated successfully."
+                    : "User account deactivated successfully."
+            });
+        }
+
+
 
     }
 }

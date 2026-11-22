@@ -13,4 +13,10 @@ public interface IUserService
     Task<UserResponseDto?> UpdateMyProfileAsync(
     int userId,
     UpdateUserRequestDto dto);
+    //changes the role of a user with the specified userId to the new role specified by roleId.
+    Task<UserResponseDto?> ChangeUserRoleAsync(int userId, int roleId);
+
+    // Deactivates a user account.
+    // Changes the active status of a user account.
+    Task<bool> SetUserActiveStatusAsync(int userId, bool isActive);
 }
