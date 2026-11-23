@@ -55,8 +55,7 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            var normalizedDto = dto with { ProjectId = projectId };
-            await createValidator.ValidateAndThrowAsync(normalizedDto);
+            await createValidator.ValidateAndThrowAsync(dto);
 
             var project = await projectRepository.GetByIdAsync(projectId)
                 ?? throw new NotFoundException($"Project with ID {projectId} was not found.");
@@ -81,7 +80,7 @@ namespace SiteTrack.Infra.Service
                 throw new BadRequestException("The assigned user account is not active.");
 
             // 4. Initial status is ToDo (handled in TaskMapping)
-            var task = normalizedDto.ToEntity();
+            var task = dto.ToEntity(projectId);
             var createdTask = await taskRepository.CreateAsync(task);
 
             // 5. Trigger Notification Hook (Mohammad Malkawi connects INotificationService/IEmailService)
