@@ -1,4 +1,5 @@
 ﻿using SiteTrack.Core.Dtos.UserDtos;
+using SiteTrack.Core.DTOs;
 
 public interface IUserService
 {
@@ -27,4 +28,12 @@ public interface IUserService
     Stream fileStream,
     string fileName,
     long fileLength);
+
+
+    Task<bool> ChangeMyPasswordAsync(
+    int userId,
+    ChangePasswordRequestDto dto);
+
+
+
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.Dtos.RoleDtos;
 using SiteTrack.Core.Dtos.UserDtos;
+using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Services;
 using SiteTrack.Infra.Service;
@@ -227,6 +228,26 @@ namespace SiteTrack.API.Controllers
             return Ok(updatedUser);
         }
 
+
+        // Changes the authenticated user's password.
+        [Authorize]
+        [HttpPut("me/change-password")]
+        public async Task<IActionResult> ChangeMyPassword(
+            [FromBody] ChangePasswordRequestDto dto)
+        {
+            // Get the authenticated user's ID from the JWT token.
+            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdValue, out var userId))
+                return Unauthorized();
+
+            var result = await _userService.ChangeMyPasswordAsync(userId, dto);
+
+            if (!result)
+                return NotFound(new { message = "User not found." });
+
+            return NoContent();
+        }
 
 
     }

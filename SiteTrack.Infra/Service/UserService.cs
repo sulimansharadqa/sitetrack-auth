@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using SiteTrack.Core.Dtos.RoleDtos;
 using SiteTrack.Core.Dtos.UserDtos;
+using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Repository;
@@ -14,6 +15,7 @@ namespace SiteTrack.Infra.Service
      IValidator<CreateUserRequestDto> createValidator,
      IValidator<UpdateUserRequestDto> updateValidator,
      IValidator<ChangeUserRoleRequestDto> changeUserRoleValidator,
+     IValidator<ChangePasswordRequestDto> changePasswordValidator,
           IFileStorageService fileStorageService)
      : IUserService
     {
@@ -138,11 +140,7 @@ namespace SiteTrack.Infra.Service
             user.PhoneNumber = dto.PhoneNumber.Trim();
             user.PhotoUrl = dto.PhotoUrl;
 
-            if (!string.IsNullOrWhiteSpace(dto.Password))
-            {
-                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
-            }
-
+         
             await userRepository.UpdateAsync(user);
 
             var updatedUser = await userRepository.GetByIdWithRoleAsync(userId);
@@ -268,5 +266,49 @@ namespace SiteTrack.Infra.Service
                 ? null
                 : UserMapping.ToResponseDto(updatedUser);
         }
+
+
+        // Changes the authenticated user's password.
+        public async Task<bool> ChangeMyPasswordAsync(
+            int userId,
+            ChangePasswordRequestDto dto)
+        {
+            // Validate the request.
+            var validationResult = await changePasswordValidator.ValidateAsync(dto);
+
+            if (!validationResult.IsValid)
+            {
+                throw new ValidationException(validationResult.Errors);
+            }
+
+            // Find the user.
+            var user = await userRepository.GetByIdAsync(userId);
+
+            if (user == null)
+            {
+                return false;
+            }
+
+            // Verify the current password.
+            var isCurrentPasswordValid =
+                BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash);
+
+            if (!isCurrentPasswordValid)
+            {
+                throw new BadRequestException("Current password is incorrect.");
+            }
+
+            // Hash and save the new password.
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+
+            await userRepository.UpdateAsync(user);
+
+            return true;
+        }
+
+
+
+
+
     }
 }

@@ -20,9 +20,6 @@ namespace SiteTrack.Core.Validators
                 .NotEmpty()
                 .MaximumLength(20);
 
-            RuleFor(x => x.Password)
-                .MinimumLength(8)
-                .When(x => !string.IsNullOrWhiteSpace(x.Password));
         }
     }
 }
