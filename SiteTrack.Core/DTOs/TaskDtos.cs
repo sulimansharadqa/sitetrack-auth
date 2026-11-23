@@ -5,7 +5,6 @@ namespace SiteTrack.Core.DTOs
 {
     // Project Manager creates a task in a project (Initial status will be ToDo)
     public record CreateTaskDto(
-        int ProjectId,
         string Title,
         string? Description,
         string Phase,

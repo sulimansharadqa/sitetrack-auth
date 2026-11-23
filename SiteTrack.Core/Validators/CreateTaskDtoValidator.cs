@@ -7,8 +7,6 @@ namespace SiteTrack.Core.Validators
     {
         public CreateTaskDtoValidator()
         {
-            RuleFor(x => x.ProjectId)
-                .GreaterThan(0).WithMessage("A valid project must be specified.");
 
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage("Task title is required.")

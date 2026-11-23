@@ -8,11 +8,11 @@ namespace SiteTrack.Core.Mappings
     public static class TaskMapping
     {
         // Maps CreateTaskDto -> ProjectTask entity (Status is always initialized to ToDo)
-        public static ProjectTask ToEntity(this CreateTaskDto dto)
+        public static ProjectTask ToEntity(this CreateTaskDto dto, int projectId)
         {
             return new ProjectTask
             {
-                ProjectId = dto.ProjectId,
+                ProjectId = projectId,
                 Title = dto.Title.Trim(),
                 Description = dto.Description?.Trim() ?? string.Empty,
                 Phase = dto.Phase.Trim(),
