@@ -37,6 +37,10 @@ namespace sitetrack_02.API
             // Register ProjectService in the Dependency Injection container
             builder.Services.AddScoped<IProjectService, ProjectService>();
 
+            // Register Task Repository & Service
+            builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+            builder.Services.AddScoped<ITaskService, TaskService>();
+
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
