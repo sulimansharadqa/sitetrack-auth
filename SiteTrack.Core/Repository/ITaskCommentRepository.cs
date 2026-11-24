@@ -6,13 +6,14 @@ namespace SiteTrack.Core.Repository
 {
     public interface ITaskCommentRepository
     {
-        // Gets paginated comments using filters and role-based access.
-        Task<PageResult<TaskComment>> GetCommentsAsync(
-            TaskCommentQueryParameters parameters,
-            int currentUserId,
-            string currentUserRole);
+        // Gets all comments for a specific task in chronological order.
+        Task<List<TaskComment>> GetByTaskIdAsync(int taskId);
 
-        // Gets a single comment with its task and author.
+        // Gets paginated comments with optional filters.
+        Task<PageResult<TaskComment>> GetCommentsAsync(
+            TaskCommentQueryParameters parameters);
+
+        // Gets a single comment with its task, project, and author.
         Task<TaskComment?> GetByIdAsync(int commentId);
 
         // Creates a new task comment.

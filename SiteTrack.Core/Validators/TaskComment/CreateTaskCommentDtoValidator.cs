@@ -9,11 +9,12 @@ namespace SiteTrack.Core.Validators
         public CreateTaskCommentDtoValidator()
         {
             RuleFor(x => x.Text)
-                .NotEmpty().WithMessage("Comment text is required.")
+                .NotEmpty()
+                .WithMessage("Comment text is required.")
                 .Must(text => !string.IsNullOrWhiteSpace(text))
                 .WithMessage("Comment text cannot contain only whitespace.")
-                .MaximumLength(2000)
-                .WithMessage("Comment cannot exceed 2000 characters.");
+                .MaximumLength(1000)
+                .WithMessage("Comment cannot exceed 1000 characters.");
         }
     }
 }

@@ -10,38 +10,28 @@ namespace SiteTrack.Infra.Repository
     public class TaskCommentRepository(AppDbContext context)
         : ITaskCommentRepository
     {
+        // Gets comments for a specific task in chronological order.
+        public async Task<List<TaskComment>> GetByTaskIdAsync(int taskId)
+        {
+            return await context.TaskComments
+                .AsNoTracking()
+                .Include(c => c.Author)
+                .Where(c => c.TaskId == taskId)
+                .OrderBy(c => c.CreatedAt)
+                .ThenBy(c => c.Id)
+                .ToListAsync();
+        }
+
+        // Gets paginated comments with optional filters.
         public async Task<PageResult<TaskComment>> GetCommentsAsync(
-            TaskCommentQueryParameters parameters,
-            int currentUserId,
-            string currentUserRole)
+            TaskCommentQueryParameters parameters)
         {
             var query = context.TaskComments
                 .AsNoTracking()
                 .Include(c => c.Author)
                 .Include(c => c.Task)
-                .ThenInclude(t => t.Project)
+                    .ThenInclude(t => t.Project)
                 .AsQueryable();
-
-            // Apply role-based project access.
-            
-            if (string.Equals(currentUserRole, "Project Manager",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(c =>
-                    c.Task!.Project!.ManagerId == currentUserId);
-            }
-            else if (string.Equals(currentUserRole, "Site Engineer",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(c =>
-                    c.Task!.Project!.Members.Any(m =>
-                        m.UserId == currentUserId));
-            }
-            else if (!string.Equals(currentUserRole, "Admin",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(c => false);
-            }
 
             // Filter by project.
             if (parameters.ProjectId.HasValue)
@@ -84,8 +74,8 @@ namespace SiteTrack.Infra.Repository
                 : Math.Min(parameters.PageSize, 50);
 
             var comments = await query
-                .OrderBy(c => c.CreatedAt)
-                .ThenBy(c => c.Id)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
@@ -97,20 +87,24 @@ namespace SiteTrack.Infra.Repository
                 totalCount);
         }
 
+        // Gets a single comment with its task, project, and author.
         public async Task<TaskComment?> GetByIdAsync(int commentId)
         {
             return await context.TaskComments
+                .Include(c => c.Author)
                 .Include(c => c.Task)
                     .ThenInclude(t => t.Project)
-                .Include(c => c.Author)
                 .FirstOrDefaultAsync(c => c.Id == commentId);
         }
 
+        // Creates a new task comment.
         public async Task<TaskComment> CreateAsync(TaskComment comment)
         {
             context.TaskComments.Add(comment);
+
             await context.SaveChangesAsync();
 
+            // Load the author for response mapping.
             await context.Entry(comment)
                 .Reference(c => c.Author)
                 .LoadAsync();
@@ -118,14 +112,17 @@ namespace SiteTrack.Infra.Repository
             return comment;
         }
 
+        // Updates an existing task comment.
         public async Task UpdateAsync(TaskComment comment)
         {
             await context.SaveChangesAsync();
         }
 
+        // Deletes an existing task comment.
         public async Task DeleteAsync(TaskComment comment)
         {
             context.TaskComments.Remove(comment);
+
             await context.SaveChangesAsync();
         }
     }

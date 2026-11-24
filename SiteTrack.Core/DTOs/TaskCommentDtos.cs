@@ -10,7 +10,7 @@
         string Text
     );
 
-    // Comment details returned to the client.
+    // Comment response with author information.
     public record TaskCommentResponseDto(
         int Id,
         int TaskId,
@@ -23,12 +23,12 @@
     );
 
     // Parameters for querying task comments with optional filters and pagination.
-        public record TaskCommentQueryParameters(
-            int? ProjectId,
-            int? TaskId,
-            int? AuthorId,
-            string? Search,
-            int Page = 1,
-            int PageSize = 10
-        );
+    public record TaskCommentQueryParameters(
+        int? ProjectId,
+        int? TaskId,
+        int? AuthorId,
+        string? Search,
+        int Page = 1,
+        int PageSize = 10
+    );
 }

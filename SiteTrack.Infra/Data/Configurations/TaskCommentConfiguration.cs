@@ -14,7 +14,7 @@ namespace SiteTrack.Infra.Data.Configurations
 
             builder.Property(c => c.Text)
                 .IsRequired()
-                .HasMaxLength(2000);
+                .HasMaxLength(1000);
 
             builder.Property(c => c.CreatedAt)
                 .IsRequired();
