@@ -21,4 +21,14 @@
         DateTime CreatedAt,
         DateTime? UpdatedAt
     );
+
+    // Parameters for querying task comments with optional filters and pagination.
+        public record TaskCommentQueryParameters(
+            int? ProjectId,
+            int? TaskId,
+            int? AuthorId,
+            string? Search,
+            int Page = 1,
+            int PageSize = 10
+        );
 }
