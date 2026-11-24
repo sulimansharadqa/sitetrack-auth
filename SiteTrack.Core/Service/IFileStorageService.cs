@@ -8,7 +8,8 @@ namespace SiteTrack.Core.Services
             Stream fileStream,
             string fileName,
             long fileLength,
-            string folderName);
+            string folderName,
+            string[]? allowedExtensions = null);
 
         // Deletes an existing uploaded file.
         void DeleteFile(string? fileUrl);
