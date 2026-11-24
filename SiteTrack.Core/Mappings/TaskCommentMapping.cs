@@ -25,7 +25,7 @@ namespace SiteTrack.Core.Mappings
         // Update an existing comment from an update DTO.
         public static void UpdateFromDto(
             this TaskComment comment,
-            UpdateTaskCommentDto dto)
+            UpdateTaskCommentTextDto dto)
         {
             comment.Text = dto.Text.Trim();
             comment.UpdatedAt = DateTime.UtcNow;

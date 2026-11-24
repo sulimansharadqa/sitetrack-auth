@@ -6,7 +6,7 @@
     );
 
     // Updated comment content.
-    public record UpdateTaskCommentDto(
+    public record UpdateTaskCommentTextDto(
         string Text
     );
 

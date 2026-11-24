@@ -30,7 +30,7 @@ namespace SiteTrack.Infra.Repository
                 .AsNoTracking()
                 .Include(c => c.Author)
                 .Include(c => c.Task)
-                    .ThenInclude(t => t.Project)
+                    .ThenInclude(t => t!.Project)
                 .AsQueryable();
 
             // Filter by project.
@@ -93,7 +93,7 @@ namespace SiteTrack.Infra.Repository
             return await context.TaskComments
                 .Include(c => c.Author)
                 .Include(c => c.Task)
-                    .ThenInclude(t => t.Project)
+                    .ThenInclude(t => t!.Project)
                 .FirstOrDefaultAsync(c => c.Id == commentId);
         }
 

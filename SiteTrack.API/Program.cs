@@ -41,6 +41,10 @@ namespace sitetrack_02.API
             builder.Services.AddScoped<ITaskRepository, TaskRepository>();
             builder.Services.AddScoped<ITaskService, TaskService>();
 
+            // Register Task Comment Repository & Service
+            builder.Services.AddScoped<ITaskCommentRepository, TaskCommentRepository>();
+            builder.Services.AddScoped<ITaskCommentService, TaskCommentService>();
+
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
