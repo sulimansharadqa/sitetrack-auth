@@ -5,13 +5,12 @@ using SiteTrack.Core.Services;
 
 namespace SiteTrack.Infra.Storage
 {
-    public class LocalFileStorageService : IFileStorageService
+    public class LocalFileStorageService(IWebHostEnvironment environment) : IFileStorageService
     {
-        private readonly IWebHostEnvironment _environment;
-
         private const long MaxFileSize = 2 * 1024 * 1024;
 
-        private static readonly string[] AllowedExtensions =
+        // Default allowed extensions for images (profiles, projects, snags, reports)
+        private static readonly string[] DefaultImageExtensions =
         {
             ".jpg",
             ".jpeg",
@@ -19,37 +18,37 @@ namespace SiteTrack.Infra.Storage
             ".webp"
         };
 
-        public LocalFileStorageService(IWebHostEnvironment environment)
-        {
-            _environment = environment;
-        }
-
         // Saves an image and returns its public URL.
         public async Task<string> SaveFileAsync(
             Stream fileStream,
             string fileName,
             long fileLength,
-            string folderName)
+            string folderName,
+            string[]? allowedExtensions = null)
         {
             // Validate the image size.
             if (fileLength <= 0 || fileLength > MaxFileSize)
             {
-                throw new InvalidFileException(
-                    "Image must be greater than 0 and not exceed 2 MB.");
+                throw new InvalidFileException("File must be greater than 0 and not exceed 2 MB.");
             }
 
             // Validate the image extension.
             var extension = Path.GetExtension(fileName).ToLowerInvariant();
 
-            if (!AllowedExtensions.Contains(extension))
+            // Use custom allowed extensions if provided; otherwise fallback to image-only extensions
+            var effectiveAllowed = allowedExtensions is { Length: > 0 }
+                ? allowedExtensions
+                : DefaultImageExtensions;
+
+            if (!effectiveAllowed.Contains(extension))
             {
-                throw new InvalidFileException(
-                    "Only JPG, JPEG, PNG and WEBP images are allowed.");
+                var allowedList = string.Join(", ", effectiveAllowed);
+                throw new InvalidFileException($"Invalid file type. Allowed formats: {allowedList}");
             }
 
             // Get the wwwroot directory.
-            var webRootPath = _environment.WebRootPath
-                ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var webRootPath = environment.WebRootPath
+                ?? Path.Combine(environment.ContentRootPath, "wwwroot");
 
             // Create the upload directory.
             var safeFolderName = Path.GetFileName(folderName);
@@ -80,8 +79,6 @@ namespace SiteTrack.Infra.Storage
         }
 
         // Deletes an existing uploaded file.
-
-        // Deletes an existing uploaded file.
         public void DeleteFile(string? fileUrl)
         {
             if (string.IsNullOrWhiteSpace(fileUrl))
@@ -102,8 +99,8 @@ namespace SiteTrack.Infra.Storage
                 return;
             }
 
-            var webRootPath = _environment.WebRootPath
-                ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var webRootPath = environment.WebRootPath
+                ?? Path.Combine(environment.ContentRootPath, "wwwroot");
 
             var filePath = Path.Combine(
                 webRootPath,
