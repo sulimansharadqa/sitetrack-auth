@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using SiteTrack.Core.Repositories;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
 using SiteTrack.Core.Services;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
+using SiteTrack.Infra.Repositories;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using SiteTrack.Infra.Storage;
@@ -44,6 +46,10 @@ namespace sitetrack_02.API
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             // Register the LocalFileStorageService for dependency injection
             builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
+            // Register Project Member services.
+            builder.Services.AddScoped<IProjectMemberService, ProjectMemberService>();
+            builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
 
 
             // Register Problem Details services.
