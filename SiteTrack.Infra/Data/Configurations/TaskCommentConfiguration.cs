@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SiteTrack.Core.Entities;
 
@@ -19,6 +18,9 @@ namespace SiteTrack.Infra.Data.Configurations
 
             builder.Property(c => c.CreatedAt)
                 .IsRequired();
+
+            builder.Property(c => c.UpdatedAt)
+                .IsRequired(false);
 
             // Relationship: Author -> TaskComments (Restrict delete)
             builder.HasOne(c => c.Author)
