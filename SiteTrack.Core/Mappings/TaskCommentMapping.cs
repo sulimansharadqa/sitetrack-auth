@@ -46,5 +46,23 @@ namespace SiteTrack.Core.Mappings
                 comment.UpdatedAt
             );
         }
+
+        // Convert a TaskComment entity into an Admin dashboard response DTO.
+        public static AdminTaskCommentResponseDto ToAdminResponseDto(this TaskComment comment)
+        {
+            return new AdminTaskCommentResponseDto(
+                comment.Id,
+                comment.TaskId,
+                comment.Task?.Title ?? string.Empty,
+                comment.Task?.ProjectId ?? 0,
+                comment.Task?.Project?.Name ?? string.Empty,
+                comment.AuthorId,
+                comment.Author?.FullName ?? string.Empty,
+                comment.Author?.PhotoUrl,
+                comment.Text,
+                comment.CreatedAt,
+                comment.UpdatedAt
+            );
+        }
     }
 }

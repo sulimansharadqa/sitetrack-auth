@@ -4,7 +4,7 @@ using SiteTrack.Core.DTOs;
 namespace SiteTrack.Core.Validators
 {
     public class UpdateTaskCommentDtoValidator
-        : AbstractValidator<UpdateTaskCommentDto>
+        : AbstractValidator<UpdateTaskCommentTextDto>
     {
         public UpdateTaskCommentDtoValidator()
         {

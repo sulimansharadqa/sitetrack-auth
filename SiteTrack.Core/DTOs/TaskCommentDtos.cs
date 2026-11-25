@@ -31,4 +31,19 @@
         int Page = 1,
         int PageSize = 10
     );
+
+    // Response DTO for task comments displayed in the Admin dashboard.
+    public record AdminTaskCommentResponseDto(
+        int Id,
+        int TaskId,
+        string TaskTitle,
+        int ProjectId,
+        string ProjectName,
+        int AuthorId,
+        string AuthorName,
+        string? AuthorPhotoUrl,
+        string Text,
+        DateTime CreatedAt,
+        DateTime? UpdatedAt
+    );
 }
