@@ -47,6 +47,10 @@ namespace sitetrack_02.API
             builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
             builder.Services.AddScoped<IDocumentService, DocumentService>();
 
+            // Register Snag Repository & Service
+            builder.Services.AddScoped<ISnagRepository, SnagRepository>();
+            builder.Services.AddScoped<ISnagService, SnagService>();
+
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
