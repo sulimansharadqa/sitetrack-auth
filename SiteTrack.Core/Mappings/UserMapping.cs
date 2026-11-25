@@ -1,4 +1,4 @@
-﻿using SiteTrack.Core.Dtos.UserDtos;
+﻿using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 
 
@@ -30,17 +30,17 @@ namespace SiteTrack.Core.Mappings
         public static UserResponseDto ToResponseDto(User user)
         {
             return new UserResponseDto
-            {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                PhoneNumber = user.PhoneNumber,
-                JobTitle = user.JobTitle,
-                PhotoUrl = user.PhotoUrl,
-                Role = user.Role.Name,
-                IsActive = user.IsActive,
-                CreatedAt = user.CreatedAt
-            };
+            (
+                Id : user.Id,
+                FullName : user.FullName,
+                Email : user.Email,
+                PhoneNumber : user.PhoneNumber,
+                JobTitle : user.JobTitle,
+                PhotoUrl : user.PhotoUrl,
+                Role : user.Role.Name,
+                IsActive : user.IsActive,
+                CreatedAt : user.CreatedAt
+            );
         }
 
 

@@ -139,15 +139,15 @@ namespace SiteTrack.Infra.Service
 
             // Map project members to response DTOs.
             return members.Select(pm => new ProjectMemberResponseDto
-            {
-                ProjectId = pm.ProjectId,
-                UserId = pm.UserId,
-                FullName = pm.User.FullName,
-                Email = pm.User.Email,
-                PhotoUrl = pm.User.PhotoUrl,
-                ProjectRole = pm.ProjectRole,
-                JoinedAt = pm.JoinedAt
-            }).ToList();
+            (
+                ProjectId : pm.ProjectId,
+                UserId : pm.UserId,
+                FullName : pm.User.FullName,
+                Email : pm.User.Email,
+                PhotoUrl : pm.User.PhotoUrl,
+                ProjectRole : pm.ProjectRole,
+                JoinedAt : pm.JoinedAt
+            )).ToList();
         }
 
         // Checks whether the requester can manage project members.
