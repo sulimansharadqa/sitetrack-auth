@@ -1,6 +1,4 @@
 ﻿using FluentValidation;
-using SiteTrack.Core.Dtos.RoleDtos;
-using SiteTrack.Core.Dtos.UserDtos;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
@@ -157,7 +155,7 @@ namespace SiteTrack.Infra.Service
         {
             // Validate the incoming role ID.
               var validationResult = await changeUserRoleValidator.ValidateAsync(
-                  new ChangeUserRoleRequestDto { RoleId = roleId });
+                  new ChangeUserRoleRequestDto ( RoleId : roleId ));
 
             if (!validationResult.IsValid)
             {
