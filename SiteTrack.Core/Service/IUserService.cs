@@ -1,5 +1,4 @@
-﻿using SiteTrack.Core.Dtos.UserDtos;
-using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.DTOs;
 
 public interface IUserService
 {

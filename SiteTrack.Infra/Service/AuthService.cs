@@ -7,7 +7,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
-using SiteTrack.Core.Dtos.JwtDtos;
+using SiteTrack.Core.DTOs;
 
 
 namespace SiteTrack.Infra.Service
@@ -90,12 +90,12 @@ namespace SiteTrack.Infra.Service
 
             var jwtToken = tokenHandler.WriteToken(token);
             return new LoginResponseDto
-            {
-                Token = jwtToken,
-                Email = user.Email,
-                FullName = user.FullName,
-                Role = user.Role.Name
-            };
+            (
+                Token : jwtToken,
+                Email : user.Email,
+                FullName : user.FullName,
+                Role : user.Role.Name
+            );
 
         }
 

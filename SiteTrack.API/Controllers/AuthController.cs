@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using SiteTrack.Core.Service;
-using SiteTrack.Core.Dtos.JwtDtos;
+using SiteTrack.Core.DTOs;
 
 namespace sitetrack_02.API.Controllers
 {

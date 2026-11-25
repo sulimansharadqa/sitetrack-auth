@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using SiteTrack.Core.Dtos.UserDtos;
+using SiteTrack.Core.DTOs;
 
 namespace SiteTrack.Core.Validators
 {
