@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Services;
+using SiteTrack.Core.Service;
 using System.Security.Claims;
 
 namespace SiteTrack.API.Controllers

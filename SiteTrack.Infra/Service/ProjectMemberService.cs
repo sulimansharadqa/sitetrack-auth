@@ -2,9 +2,8 @@
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
-using SiteTrack.Core.Repositories;
 using SiteTrack.Core.Repository;
-using SiteTrack.Core.Services;
+using SiteTrack.Core.Service;
 
 namespace SiteTrack.Infra.Service
 {

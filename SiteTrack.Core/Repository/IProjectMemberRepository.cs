@@ -1,6 +1,6 @@
 ﻿using SiteTrack.Core.Entities;
 
-namespace SiteTrack.Core.Repositories
+namespace SiteTrack.Core.Repository
 {
     public interface IProjectMemberRepository
     {

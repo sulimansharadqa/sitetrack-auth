@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SiteTrack.Core.Services;
+using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;

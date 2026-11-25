@@ -4,13 +4,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using SiteTrack.Core.Repositories;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using SiteTrack.Core.Services;
 using SiteTrack.Core.Validators;
 using SiteTrack.Infra.Data;
-using SiteTrack.Infra.Repositories;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using SiteTrack.Infra.Storage;
@@ -43,9 +40,17 @@ namespace sitetrack_02.API
             builder.Services.AddScoped<ITaskRepository, TaskRepository>();
             builder.Services.AddScoped<ITaskService, TaskService>();
 
+            // Register Project Member Repository and services.
+            builder.Services.AddScoped<IProjectMemberService, ProjectMemberService>();
+            builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
+
             // Register Document Repository & Service
             builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
             builder.Services.AddScoped<IDocumentService, DocumentService>();
+
+            // Register Task Comment Repository & Service
+            builder.Services.AddScoped<ITaskCommentRepository, TaskCommentRepository>();
+            builder.Services.AddScoped<ITaskCommentService, TaskCommentService>();
 
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
@@ -54,10 +59,6 @@ namespace sitetrack_02.API
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             // Register the LocalFileStorageService for dependency injection
             builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
-
-            // Register Project Member services.
-            builder.Services.AddScoped<IProjectMemberService, ProjectMemberService>();
-            builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
 
 
             // Register Problem Details services.
