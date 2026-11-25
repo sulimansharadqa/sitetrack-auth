@@ -9,3 +9,6 @@ node_modules/
 [Ll]og/
 [Ll]ogs/
 [Uu]ploads/
+
+# Visual Studio user-specific files
+*.csproj.user

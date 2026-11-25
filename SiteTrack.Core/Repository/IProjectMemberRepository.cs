@@ -7,6 +7,9 @@ namespace SiteTrack.Core.Repository
         // Check if the project exists.
         Task<bool> ProjectExistsAsync(int projectId);
 
+        // Check if the project is completed.
+        Task<bool> IsProjectCompletedAsync(int projectId);
+
         // Check if the user exists.
         Task<bool> UserExistsAsync(int userId);
 

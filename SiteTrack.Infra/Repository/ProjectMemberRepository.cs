@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.Entities;
+using SiteTrack.Core.Enums;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 
@@ -19,6 +20,13 @@ namespace SiteTrack.Infra.Repository
         {
             return await _context.Projects
                 .AnyAsync(p => p.Id == projectId);
+        }
+
+        // Check if the project is completed.
+        public async Task<bool> IsProjectCompletedAsync(int projectId)
+        {
+            return await _context.Projects
+                .AnyAsync(p => p.Id == projectId && p.Status == ProjectStatus.Completed);
         }
 
         // Check if the user exists.
@@ -70,9 +78,6 @@ namespace SiteTrack.Infra.Repository
                 .ToListAsync();
         }
 
-
-
-
         // Get the project manager's user ID.
         public async Task<int?> GetProjectManagerIdAsync(int projectId)
         {
@@ -81,9 +86,5 @@ namespace SiteTrack.Infra.Repository
                 .Select(p => (int?)p.ManagerId)
                 .FirstOrDefaultAsync();
         }
-
-
-
-
     }
 }
