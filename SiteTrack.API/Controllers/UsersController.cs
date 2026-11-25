@@ -5,7 +5,7 @@ using SiteTrack.Core.Dtos.RoleDtos;
 using SiteTrack.Core.Dtos.UserDtos;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
-using SiteTrack.Core.Services;
+using SiteTrack.Core.Service;
 using SiteTrack.Infra.Service;
 using System.Security.Claims;
 

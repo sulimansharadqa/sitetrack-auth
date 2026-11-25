@@ -1,6 +1,6 @@
 ﻿using SiteTrack.Core.DTOs;
 
-namespace SiteTrack.Core.Services
+namespace SiteTrack.Core.Service
 {
     public interface IProjectMemberService
     {

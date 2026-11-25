@@ -1,5 +1,5 @@
 ﻿
-namespace SiteTrack.Core.Services
+namespace SiteTrack.Core.Service
 {
     public interface IFileStorageService
     {

@@ -1,5 +1,4 @@
-﻿
-namespace SiteTrack.Core.Entities
+﻿namespace SiteTrack.Core.Entities
 {
     public class TaskComment
     {
@@ -8,6 +7,8 @@ namespace SiteTrack.Core.Entities
         public string Text { get; set; } = string.Empty;
 
         public DateTime CreatedAt { get; set; }
+
+        public DateTime? UpdatedAt { get; set; }
 
         // Foreign Keys
         public int TaskId { get; set; }

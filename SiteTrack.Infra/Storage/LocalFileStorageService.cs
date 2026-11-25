@@ -1,7 +1,7 @@
 ﻿
 using Microsoft.AspNetCore.Hosting;
 using SiteTrack.Core.Exceptions;
-using SiteTrack.Core.Services;
+using SiteTrack.Core.Service;
 
 namespace SiteTrack.Infra.Storage
 {

@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.Entities;
-using SiteTrack.Core.Repositories;
+using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 
-namespace SiteTrack.Infra.Repositories
+namespace SiteTrack.Infra.Repository
 {
     public class ProjectMemberRepository : IProjectMemberRepository
     {
