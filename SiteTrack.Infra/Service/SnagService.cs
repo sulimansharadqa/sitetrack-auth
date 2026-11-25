@@ -7,7 +7,6 @@ using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using SiteTrack.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,9 +33,6 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            var project = await projectRepository.GetByIdAsync(projectId)
-                ?? throw new NotFoundException($"Project with ID {projectId} was not found.");
-
             // Verify project membership (403 for non-members)
             await projectService.EnsureMemberOrAdminAsync(projectId, currentUserId, currentUserRole);
 
@@ -66,32 +62,39 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            await createValidator.ValidateAndThrowAsync(dto);
-
-            var project = await projectRepository.GetByIdAsync(projectId)
-                ?? throw new NotFoundException($"Project with ID {projectId} was not found.");
-
-            // 1. Verify project is not Completed (Section 5.1 Completed project is read-only)
-            await projectService.EnsureProjectNotCompletedAsync(projectId);
-
-            // 2. Verify project membership (403 Forbidden for non-members)
+            // 1. Verify project membership (403 Forbidden for non-members)
             await projectService.EnsureMemberOrAdminAsync(projectId, currentUserId, currentUserRole);
 
-            // 3. Save mandatory original photo using shared IFileStorageService
+            // 2. Verify project is not Completed (Section 5.1 Completed project is read-only)
+            await projectService.EnsureProjectNotCompletedAsync(projectId);
+
+            // 3. Validate DTO input
+            await createValidator.ValidateAndThrowAsync(dto);
+
+            // 4. Save mandatory original photo using shared IFileStorageService
+            await using var stream = dto.Photo.OpenReadStream();
             var photoUrl = await fileStorageService.SaveFileAsync(
-                dto.Photo.OpenReadStream(),
+                stream,
                 dto.Photo.FileName,
                 dto.Photo.Length,
                 "snags");
 
-            // 4. Create entity (Status initialized to Open, ReportedById = currentUserId)
-            var snag = dto.ToEntity(projectId, currentUserId, photoUrl);
-            var created = await snagRepository.CreateAsync(snag);
+            try
+            {
+                // 5. Create entity (Status initialized to Open, ReportedById = currentUserId)
+                var snag = dto.ToEntity(projectId, currentUserId, photoUrl);
+                var created = await snagRepository.CreateAsync(snag);
 
-            logger.LogInformation("Snag #{SnagId} logged in project #{ProjectId} by user #{UserId}",
-                created.Id, projectId, currentUserId);
+                logger.LogInformation("Snag #{SnagId} logged in project #{ProjectId} by user #{UserId}",
+                    created.Id, projectId, currentUserId);
 
-            return created.ToResponseDto();
+                return created.ToResponseDto();
+            }
+            catch
+            {
+                fileStorageService.DeleteFile(photoUrl);
+                throw;
+            }
         }
 
         // 4. Assign snag — FR-19 (Project Manager of project or Admin only; status: Open -> Assigned)
@@ -101,15 +104,10 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            await assignValidator.ValidateAndThrowAsync(dto);
-
             var snag = await snagRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Snag with ID {id} was not found.");
 
-            // 1. Verify project is not Completed (Read-Only check)
-            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
-
-            // 2. Permissions check: Only Project Manager of this project or Admin can assign
+            // 1. Permissions check: Only Project Manager of this project or Admin can assign (403 Forbidden)
             var isAdmin = string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
             var project = snag.Project ?? await projectRepository.GetByIdAsync(snag.ProjectId);
             if (!isAdmin && project?.ManagerId != currentUserId)
@@ -117,34 +115,40 @@ namespace SiteTrack.Infra.Service
                 throw new ForbiddenException("Only the project manager or an Admin can assign snags for this project.");
             }
 
-            // 3. Table 5.2 State Machine Check: Must be in Open status
+            // 2. Verify project is not Completed (Read-Only check) (400 BadRequest)
+            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
+
+            // 3. Table 5.2 State Machine Check: Must be in Open status (400 BadRequest)
             if (snag.Status != SnagStatus.Open)
             {
                 throw new BadRequestException($"Cannot assign snag in status '{snag.Status}'. Snags can only be assigned from 'Open' status.");
             }
 
-            // 4. Verify Assignee exists and is active
+            // 4. Validate DTO input (400 BadRequest)
+            await assignValidator.ValidateAndThrowAsync(dto);
+
+            // 5. Verify Assignee exists and is active (400 BadRequest)
             var assignee = await userRepository.GetByIdAsync(dto.AssignedToId);
             if (assignee is null || !assignee.IsActive)
             {
                 throw new BadRequestException("The assigned user account does not exist or is inactive.");
             }
 
-            // 5. Verify Assignee is an assigned member of this project
+            // 6. Verify Assignee is an assigned member of this project (400 BadRequest)
             var isAssigneeMember = await projectRepository.IsUserMemberOrManagerAsync(snag.ProjectId, dto.AssignedToId);
             if (!isAssigneeMember)
             {
                 throw new BadRequestException("The assignee must be an assigned member of this project.");
             }
 
-            // 6. Transition state: Open -> Assigned
+            // 7. Transition state: Open -> Assigned
             snag.AssignedToId = dto.AssignedToId;
             snag.DueDate = SnagMapping.EnsureUtc(dto.DueDate);
             snag.Status = SnagStatus.Assigned;
 
             await snagRepository.UpdateAsync(snag);
 
-            // 7. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
+            // 8. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
             logger.LogInformation("Snag #{SnagId} assigned to user #{AssigneeId} with DueDate {DueDate}",
                 snag.Id, dto.AssignedToId, snag.DueDate);
 
@@ -158,39 +162,60 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            await markFixedValidator.ValidateAndThrowAsync(dto);
-
             var snag = await snagRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Snag with ID {id} was not found.");
 
-            // 1. Verify project is not Completed
-            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
+            // 1. Verify project membership (403 Forbidden for non-members / removed members)
+            await projectService.EnsureMemberOrAdminAsync(snag.ProjectId, currentUserId, currentUserRole);
 
-            // 2. Permissions check: Assignee only or Admin
+            // 2. Permissions check: Assignee only or Admin (403 Forbidden)
             var isAdmin = string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
             if (!isAdmin && snag.AssignedToId != currentUserId)
             {
                 throw new ForbiddenException("Only the assigned engineer or an Admin can mark this snag as fixed.");
             }
 
-            // 3. Table 5.2 State Machine Check: Must be in Assigned status
+            // 3. Verify project is not Completed (400 BadRequest)
+            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
+
+            // 4. Table 5.2 State Machine Check: Must be in Assigned status (400 BadRequest)
             if (snag.Status != SnagStatus.Assigned)
             {
                 throw new BadRequestException($"Cannot mark snag as fixed from status '{snag.Status}'. Snag must be in 'Assigned' status.");
             }
 
-            // 4. Save mandatory After photo using shared IFileStorageService
+            // 5. Validate DTO input (400 BadRequest)
+            await markFixedValidator.ValidateAndThrowAsync(dto);
+
+            // 6. Save mandatory After photo using shared IFileStorageService
+            var oldAfterPhotoUrl = snag.AfterPhotoUrl;
+
+            await using var stream = dto.AfterPhoto.OpenReadStream();
             var afterPhotoUrl = await fileStorageService.SaveFileAsync(
-                dto.AfterPhoto.OpenReadStream(),
+                stream,
                 dto.AfterPhoto.FileName,
                 dto.AfterPhoto.Length,
                 "snags");
 
-            // 5. Transition state: Assigned -> Fixed
-            snag.AfterPhotoUrl = afterPhotoUrl;
-            snag.Status = SnagStatus.Fixed;
+            try
+            {
+                // 7. Transition state: Assigned -> Fixed
+                snag.AfterPhotoUrl = afterPhotoUrl;
+                snag.Status = SnagStatus.Fixed;
 
-            await snagRepository.UpdateAsync(snag);
+                await snagRepository.UpdateAsync(snag);
+            }
+            catch
+            {
+                fileStorageService.DeleteFile(afterPhotoUrl);
+                throw;
+            }
+
+            // Clean up old after-photo file if this snag was previously reopened and fixed again
+            if (!string.IsNullOrEmpty(oldAfterPhotoUrl) && !string.Equals(oldAfterPhotoUrl, afterPhotoUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                fileStorageService.DeleteFile(oldAfterPhotoUrl);
+            }
 
             logger.LogInformation("Snag #{SnagId} marked as fixed by user #{UserId}", snag.Id, currentUserId);
 
@@ -206,10 +231,7 @@ namespace SiteTrack.Infra.Service
             var snag = await snagRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Snag with ID {id} was not found.");
 
-            // 1. Verify project is not Completed
-            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
-
-            // 2. Permissions check: Project Manager of project or Admin only
+            // 1. Permissions check: Project Manager of project or Admin only (403 Forbidden)
             var isAdmin = string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
             var project = snag.Project ?? await projectRepository.GetByIdAsync(snag.ProjectId);
             if (!isAdmin && project?.ManagerId != currentUserId)
@@ -217,7 +239,10 @@ namespace SiteTrack.Infra.Service
                 throw new ForbiddenException("Only the project manager or an Admin can verify and close snags for this project.");
             }
 
-            // 3. Table 5.2 State Machine Check: Must be in Fixed status
+            // 2. Verify project is not Completed (400 BadRequest)
+            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
+
+            // 3. Table 5.2 State Machine Check: Must be in Fixed status (400 BadRequest)
             if (snag.Status != SnagStatus.Fixed)
             {
                 throw new BadRequestException($"Cannot verify snag in status '{snag.Status}'. Snags can only be verified from 'Fixed' status.");
@@ -242,15 +267,10 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
-            await reopenValidator.ValidateAndThrowAsync(dto);
-
             var snag = await snagRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Snag with ID {id} was not found.");
 
-            // 1. Verify project is not Completed
-            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
-
-            // 2. Permissions check: Project Manager of project or Admin only
+            // 1. Permissions check: Project Manager of project or Admin only (403 Forbidden)
             var isAdmin = string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
             var project = snag.Project ?? await projectRepository.GetByIdAsync(snag.ProjectId);
             if (!isAdmin && project?.ManagerId != currentUserId)
@@ -258,19 +278,25 @@ namespace SiteTrack.Infra.Service
                 throw new ForbiddenException("Only the project manager or an Admin can reopen snags for this project.");
             }
 
-            // 3. Table 5.2 State Machine Check: Must be in Fixed status
+            // 2. Verify project is not Completed (400 BadRequest)
+            await projectService.EnsureProjectNotCompletedAsync(snag.ProjectId);
+
+            // 3. Validate DTO input (400 BadRequest)
+            await reopenValidator.ValidateAndThrowAsync(dto);
+
+            // 4. Table 5.2 State Machine Check: Must be in Fixed status (400 BadRequest)
             if (snag.Status != SnagStatus.Fixed)
             {
                 throw new BadRequestException($"Cannot reopen snag in status '{snag.Status}'. Snags can only be reopened from 'Fixed' status.");
             }
 
-            // 4. Transition state: Fixed -> Assigned (Reason mandatory, preserve existing assignee)
+            // 5. Transition state: Fixed -> Assigned (Reason mandatory, preserve existing assignee)
             snag.ReopenReason = dto.Reason.Trim();
             snag.Status = SnagStatus.Assigned;
 
             await snagRepository.UpdateAsync(snag);
 
-            // 5. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
+            // 6. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
             logger.LogInformation("Snag #{SnagId} reopened by user #{UserId} with reason: '{Reason}'",
                 snag.Id, currentUserId, snag.ReopenReason);
 

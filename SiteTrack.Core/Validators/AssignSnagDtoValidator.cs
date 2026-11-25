@@ -1,5 +1,6 @@
 using FluentValidation;
 using SiteTrack.Core.DTOs;
+using System;
 
 namespace SiteTrack.Core.Validators
 {
@@ -11,7 +12,8 @@ namespace SiteTrack.Core.Validators
                 .GreaterThan(0).WithMessage("A valid assignee must be specified.");
 
             RuleFor(x => x.DueDate)
-                .NotEmpty().WithMessage("Due date is required.");
+                .NotEmpty().WithMessage("Due date is required.")
+                .Must(d => d.Date >= DateTime.UtcNow.Date.AddDays(-1)).WithMessage("Due date cannot be in the past.");
         }
     }
 }

@@ -1,5 +1,7 @@
 using FluentValidation;
 using SiteTrack.Core.DTOs;
+using System.IO;
+using System.Linq;
 
 namespace SiteTrack.Core.Validators
 {
@@ -19,12 +21,12 @@ namespace SiteTrack.Core.Validators
         {
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage("Snag title is required.")
-                .MinimumLength(3).WithMessage("Snag title must be at least 3 characters.")
+                .Must(s => !string.IsNullOrWhiteSpace(s) && s.Trim().Length >= 3).WithMessage("Snag title must be at least 3 characters.")
                 .MaximumLength(200).WithMessage("Snag title cannot exceed 200 characters.");
 
             RuleFor(x => x.Location)
                 .NotEmpty().WithMessage("Location on site is required.")
-                .MinimumLength(2).WithMessage("Location must be at least 2 characters.")
+                .Must(s => !string.IsNullOrWhiteSpace(s) && s.Trim().Length >= 2).WithMessage("Location must be at least 2 characters.")
                 .MaximumLength(200).WithMessage("Location cannot exceed 200 characters.");
 
             RuleFor(x => x.Severity)

@@ -60,12 +60,12 @@ namespace SiteTrack.Infra.Repository
 
         public async Task UpdateAsync(Snag snag)
         {
-            if (snag.AssignedToId.HasValue && snag.AssignedTo == null)
+            await db.SaveChangesAsync();
+
+            if (snag.AssignedToId.HasValue && (snag.AssignedTo == null || snag.AssignedTo.Id != snag.AssignedToId.Value))
             {
                 await db.Entry(snag).Reference(s => s.AssignedTo).LoadAsync();
             }
-
-            await db.SaveChangesAsync();
         }
     }
 }
