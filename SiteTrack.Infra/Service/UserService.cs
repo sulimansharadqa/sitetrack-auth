@@ -6,7 +6,7 @@ using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using SiteTrack.Infra.Mappings;
+using SiteTrack.Core.Mappings;
 using SiteTrack.Infra.Repository;
 namespace SiteTrack.Infra.Service
 {
