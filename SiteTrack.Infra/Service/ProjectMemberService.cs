@@ -28,6 +28,12 @@ namespace SiteTrack.Infra.Service
                 throw new NotFoundException("Project not found.");
             }
 
+            // Enforce Completed Project Read-Only Rule.
+            if (await projectMemberRepository.IsProjectCompletedAsync(projectId))
+            {
+                throw new BadRequestException("Completed project is read-only.");
+            } 
+
             // Check whether the requester can manage project members.
             await EnsureCanManageMembersAsync(projectId, requesterId);
 
@@ -83,6 +89,12 @@ namespace SiteTrack.Infra.Service
             if (!projectExists)
             {
                 throw new NotFoundException("Project not found.");
+            }
+
+            // Enforce Completed Project Read-Only Rule.
+            if (await projectMemberRepository.IsProjectCompletedAsync(projectId))
+            {
+                throw new BadRequestException("Completed project is read-only.");
             }
 
             // Check whether the requester can manage project members.
