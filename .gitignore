@@ -9,3 +9,5 @@ node_modules/
 [Ll]og/
 [Ll]ogs/
 [Uu]ploads/
+
+*.csproj.user
