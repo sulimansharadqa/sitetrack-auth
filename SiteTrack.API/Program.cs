@@ -137,7 +137,17 @@ namespace sitetrack_02.API
 
             builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectDtoValidator>();
 
-
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                    ?? ["http://localhost:4200", "http://localhost:8080", "http://127.0.0.1:8080"];
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AngularClient", policy =>
+                {
+                    policy.WithOrigins(allowedOrigins)
+                          .AllowAnyHeader()
+                          .AllowAnyMethod();
+                });
+            });
 
 
 
@@ -171,6 +181,8 @@ namespace sitetrack_02.API
             app.UseStaticFiles();
 
             app.UseHttpsRedirection();
+
+            app.UseCors("AngularClient");
 
             // Authenticate the user using the JWT Bearer token
             app.UseAuthentication();
