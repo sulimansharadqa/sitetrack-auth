@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report broken behavior or a defect in SiteTrack
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Where is the bug?
+      options:
+        - Backend (.NET API)
+        - Frontend (Angular UI)
+        - Full Stack (Backend + Frontend)
+        - Docs / Setup / Maintenance
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: Describe the bug, paste any API/console error or stack trace, or drop a screenshot.
+      placeholder: "API returns 500 when..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Send / click ...
+        3. Observe error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: "What should happen instead?"
+    validations:
+      required: true
+
+  - type: input
+    id: related_issue
+    attributes:
+      label: Related Feature / Issue (optional)
+      placeholder: "e.g., #6 or FR-18"
+    validations:
+      required: false

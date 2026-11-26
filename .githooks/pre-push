@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Prevent accidental direct pushes to main unless ALLOW_MAIN=1 is explicitly set.
+if [ "${ALLOW_MAIN:-0}" = "1" ]; then
+  exit 0
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] || [ "$remote_ref" = "refs/heads/master" ] || [ "$remote_ref" = "refs/heads/dev" ]; then
+    BRANCH_NAME=${remote_ref#refs/heads/}
+    echo "Blocked: Direct pushes to '$BRANCH_NAME' are disabled for this team workflow." >&2
+    echo "Move your commits to a task branch from dev and open a Pull Request targeting 'dev' instead:" >&2
+    echo "  git checkout -b feature/<issue-number>-<short-name>" >&2
+    echo "  git push -u origin feature/<issue-number>-<short-name>" >&2
+    echo "Maintainers who intentionally need a direct push can run: ALLOW_MAIN=1 git push ..." >&2
+    exit 1
+  fi
+done
+
+exit 0

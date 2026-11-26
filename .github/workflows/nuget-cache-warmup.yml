@@ -1,0 +1,62 @@
+name: NuGet Cache Warmup
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - '**/*.csproj'
+      - '**/*.slnx'
+      - '**/*.sln'
+      - '**/Directory.Packages.props'
+      - '.github/workflows/nuget-cache-warmup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-cache-warmup-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  warm-nuget-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check existing NuGet Cache
+        id: nuget_cache
+        if: ${{ hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.slnx', '**/*.sln', '**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Setup .NET SDK
+        if: ${{ steps.nuget_cache.outputs.cache-hit != 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore NuGet Packages
+        if: ${{ steps.nuget_cache.outputs.cache-hit != 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "SiteTrack.slnx" ]; then
+            TARGET="SiteTrack.slnx"
+          else
+            TARGET=$(find . -maxdepth 2 \( -name "*.slnx" -o -name "*.sln" \) | head -n 1 || true)
+          fi
+          [ -n "${TARGET:-}" ] && dotnet restore "$TARGET"
+
+      - name: Save NuGet Cache on main
+        if: ${{ steps.nuget_cache.outputs.cache-hit != 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.slnx', '**/*.sln', '**/Directory.Packages.props') }}

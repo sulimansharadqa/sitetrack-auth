@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Local safety net for SiteTrack contributors before commits enter Git history.
+
+if [ "${ALLOW_MAIN:-0}" != "1" ]; then
+  BRANCH=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+  if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ] || [ "$BRANCH" = "dev" ]; then
+    echo "Blocked: Do not commit directly to '$BRANCH'." >&2
+    echo "Create a task branch from dev first (check your GitHub issue comment for the exact name):" >&2
+    echo "  git checkout -b feature/<issue-number>-<short-name>" >&2
+    echo "Maintainers who intentionally need a direct commit can run: ALLOW_MAIN=1 git commit ..." >&2
+    exit 1
+  fi
+fi
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$STAGED" ] && exit 0
+
+BAD_ARTIFACTS=""
+BAD_ENV=""
+while IFS= read -r path; do
+  [ -z "$path" ] && continue
+  if printf '%s\n' "$path" | grep -qE '(^|/)(bin|obj|node_modules|\.angular|dist|\.vs|wwwroot/uploads)(/|$)'; then
+    case "${path##*/}" in
+      .gitkeep|.gitignore) ;;
+      *) BAD_ARTIFACTS="${BAD_ARTIFACTS}  - ${path}"$'\n' ;;
+    esac
+  fi
+  if printf '%s\n' "$path" | grep -qiE '(^|/)\.env(\.[^/]+)?$|(^|/)appsettings(\.[^/]+)?\.local\.json$|(^|/)appsettings\.Local\.json$|\.secrets\.json$'; then
+    BAD_ENV="${BAD_ENV}  - ${path}"$'\n'
+  fi
+done <<< "$STAGED"
+
+if [ -n "$BAD_ARTIFACTS" ]; then
+  echo "Blocked: Generated build, dependency, or upload artifacts cannot be committed:" >&2
+  printf '%s' "$BAD_ARTIFACTS" >&2
+  echo "Run: git reset HEAD <path>" >&2
+  exit 1
+fi
+
+if [ -n "$BAD_ENV" ]; then
+  echo "Blocked: Local environment or secret files cannot be committed:" >&2
+  printf '%s' "$BAD_ENV" >&2
+  echo "Run: git reset HEAD <path>" >&2
+  exit 1
+fi
+
+# Block real credentials staged inside appsettings*.json (excluding appsettings.Example.json)
+APPSETTINGS_FILES=$(printf '%s\n' "$STAGED" | grep -iE '(^|/)appsettings([^/]*)\.json$' | grep -ivE '(^|/)appsettings\.Example\.json$' || true)
+if [ -n "$APPSETTINGS_FILES" ]; then
+  while IFS= read -r cfg; do
+    [ -z "$cfg" ] && continue
+    ADDED_LINES=$(git diff --cached -U0 -- "$cfg" | grep -E '^\+[^+]' || true)
+    if printf '%s\n' "$ADDED_LINES" | grep -qiE '"(Key|Password|DefaultPassword)"[[:space:]]*:[[:space:]]*"[^"]+"|Password=[^";[:space:]]+'; then
+      echo "Blocked: Possible secret or password staged in '$cfg'." >&2
+      echo "Keep secrets out of Git by storing local values in 'dotnet user-secrets' instead." >&2
+      echo "Unstage with: git checkout HEAD -- \"$cfg\"" >&2
+      exit 1
+    fi
+  done <<< "$APPSETTINGS_FILES"
+fi
+
+# Block common token/private-key patterns across all staged diffs
+STAGED_ADDED=$(git diff --cached -U0 | grep -E '^\+[^+]' || true)
+if printf '%s\n' "$STAGED_ADDED" | grep -qE 'AIza[0-9A-Za-z_-]{20,}|sk-or-v1-[0-9a-f]{20,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
+  echo "Blocked: Possible API key, GitHub token, or private key detected in staged changes." >&2
+  echo "Remove the credential and store secrets locally instead of committing them." >&2
+  exit 1
+fi
+
+exit 0

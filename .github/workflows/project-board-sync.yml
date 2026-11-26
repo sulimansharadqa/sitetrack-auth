@@ -1,0 +1,290 @@
+name: SiteTrack Project Board Sync
+
+on:
+  issues:
+    types: [opened, reopened, closed]
+  create:
+  delete:
+  pull_request:
+    types: [closed, converted_to_draft]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: site-track-board-sync-${{ github.event.issue.number || github.event.pull_request.number || github.event.ref || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  issue-to-todo:
+    if: ${{ github.event_name == 'issues' && (github.event.action == 'opened' || github.event.action == 'reopened') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Generate SiteTrack Reviewer Token
+        id: reviewer_token
+        if: ${{ github.event.action == 'opened' && vars.REVIEWER_APP_CLIENT_ID != '' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.REVIEWER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+
+      - name: Move Issue to To Do
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PR_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '2' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ACTION: ${{ github.event.action }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$ACTION" = "reopened" ]; then
+            bash .github/scripts/sync-project-board.sh \
+              --issue "$ISSUE_NUMBER" \
+              --status "To Do" \
+              --if-open-only \
+              --only-if-status ",Done" \
+              --skip-if-open-pr
+          else
+            bash .github/scripts/sync-project-board.sh \
+              --issue "$ISSUE_NUMBER" \
+              --status "To Do" \
+              --if-open-only \
+              --only-if-status ",Done"
+          fi
+
+      - name: Auto-Label & Post Onboarding Comment
+        if: ${{ github.event.action == 'opened' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.reviewer_token.outputs.token || secrets.GITHUB_TOKEN }}
+          LABEL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ISSUE_JSON=$(gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --json title,body,labels)
+          ISSUE_TITLE=$(printf '%s' "$ISSUE_JSON" | jq -r '.title // ""')
+          ISSUE_BODY=$(printf '%s' "$ISSUE_JSON" | jq -r '.body // ""')
+          EXISTING_LABELS=$(printf '%s' "$ISSUE_JSON" | jq -r '.labels[]?.name // empty')
+
+          BRANCH_PREFIX="feature"
+          if printf '%s\n' "$EXISTING_LABELS" | grep -qiE '^bug$'; then
+            BRANCH_PREFIX="fix"
+          elif printf '%s' "$ISSUE_TITLE" | grep -qiE '^(fix|bug)([[:space:]:/]|$)'; then
+            BRANCH_PREFIX="fix"
+          fi
+
+          LAYER_LABELS=()
+          CLEAN_BODY=$(printf '%s\n' "$ISSUE_BODY" | tr -d '\r')
+          if printf '%s\n' "$CLEAN_BODY" | grep -qxF 'Backend (.NET API)'; then
+            LAYER_LABELS+=("backend")
+          elif printf '%s\n' "$CLEAN_BODY" | grep -qxF 'Frontend (Angular UI)'; then
+            LAYER_LABELS+=("frontend")
+          elif printf '%s\n' "$CLEAN_BODY" | grep -qxF 'Full Stack (Backend + Frontend)'; then
+            LAYER_LABELS+=("backend" "frontend")
+          elif printf '%s\n' "$CLEAN_BODY" | grep -qxF 'Docs / Setup / Maintenance'; then
+            LAYER_LABELS+=("documentation")
+          fi
+
+          MISSING_LABELS=()
+          if [ "${#LAYER_LABELS[@]}" -gt 0 ]; then
+            for lbl in "${LAYER_LABELS[@]}"; do
+              if ! printf '%s\n' "$EXISTING_LABELS" | grep -qiFx "$lbl"; then
+                case "$lbl" in
+                  backend)       color="1D76DB"; desc="Backend (.NET API) changes" ;;
+                  frontend)      color="0E8A16"; desc="Frontend (Angular UI) changes" ;;
+                  documentation) color="0075CA"; desc="Improvements or additions to documentation" ;;
+                  *)             color="EDEDED"; desc="" ;;
+                esac
+                GH_TOKEN="$LABEL_TOKEN" gh label create "$lbl" --repo "$GITHUB_REPOSITORY" --color "$color" --description "$desc" >/dev/null 2>&1 || true
+                MISSING_LABELS+=("$lbl")
+              fi
+            done
+          fi
+
+          if [ "${#MISSING_LABELS[@]}" -gt 0 ]; then
+            JOINED=$(IFS=,; echo "${MISSING_LABELS[*]}")
+            GH_TOKEN="$LABEL_TOKEN" gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "$JOINED" || true
+          fi
+
+          SLUG=$(printf '%s' "$ISSUE_TITLE" \
+            | tr '[:upper:]' '[:lower:]' \
+            | sed -E 's/^(fr[- ]?[0-9]+([[:space:],\/&]+fr[- ]?[0-9]+)*|sec(tion)?[[:space:]]*[0-9]+(\.[0-9]+)*|fix|bug|feature)([[:space:]:\/,&-]+|$)+//' \
+            | sed -E 's/^[-:\/,&[:space:]]+//' \
+            | sed -E 's/^(sec(tion)?[[:space:]]*[0-9]+(\.[0-9]+)*)[[:space:]:\/,&-]+//' \
+            | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' \
+            | cut -c1-40 \
+            | sed -E 's/-+$//')
+          [ -z "$SLUG" ] && SLUG="task"
+          BRANCH_SUGGESTION="${BRANCH_PREFIX}/${ISSUE_NUMBER}-${SLUG}"
+
+          cat <<'EOF' > "$RUNNER_TEMP/onboarding_comment.md"
+          ### SiteTrack Reviewer: Ready to Start
+
+          When you start working on `#@ISSUE_NUMBER@`, choose either option to create your branch from the latest `dev`:
+
+          - **GitHub website (no terminal needed):** Click **Create a branch** under **Development** in the right sidebar -> check out that branch locally.
+          - **Terminal:**
+          ```bash
+          git checkout dev
+          git pull origin dev
+          git checkout -b @BRANCH_SUGGESTION@
+          ```
+
+          *(First time on this machine? Run `.\scripts\setup-dev.ps1` on Windows or `./scripts/setup-dev.sh` on macOS/Linux once after cloning to enable safety hooks.)*
+
+          When opening your Pull Request (always target **`dev`**, never `main`):
+          - Keep `Closes #@ISSUE_NUMBER@` in the PR description so this issue links and moves through **In Review** -> **Done** automatically (use `Refs #@ISSUE_NUMBER@` for partial work).
+          - Never commit `bin/`, `obj/`, `node_modules/`, or `wwwroot/uploads/`.
+          - Attach a screenshot or screen recording if your change modifies the UI.
+          EOF
+
+          sed -i \
+            -e "s/@ISSUE_NUMBER@/${ISSUE_NUMBER}/g" \
+            -e "s|@BRANCH_SUGGESTION@|${BRANCH_SUGGESTION}|g" \
+            "$RUNNER_TEMP/onboarding_comment.md"
+
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/onboarding_comment.md" \
+            || echo "::warning::Failed to post onboarding comment on issue #${ISSUE_NUMBER}."
+
+  issue-closed-sync:
+    if: ${{ github.event_name == 'issues' && github.event.action == 'closed' && github.event.issue.state_reason != 'not_planned' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Move Closed Issue to Done
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PR_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '2' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/sync-project-board.sh \
+            --issue "$ISSUE_NUMBER" \
+            --status "Done"
+
+  branch-created-to-in-progress:
+    if: ${{ github.event_name == 'create' && github.event.ref_type == 'branch' && github.event.ref != 'main' && github.event.ref != 'dev' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Move Linked Issue to In Progress
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PR_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '2' }}
+          BRANCH_NAME: ${{ github.event.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/sync-project-board.sh \
+            --branch "$BRANCH_NAME" \
+            --status "In Progress" \
+            --if-open-only \
+            --only-if-status ",To Do" \
+            --skip-if-open-pr
+
+  branch-deleted-to-todo:
+    if: ${{ github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'main' && github.event.ref != 'dev' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Move Unmerged Issue Back to To Do
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PR_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '2' }}
+          BRANCH_NAME: ${{ github.event.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          MERGED_COUNT=$(GH_TOKEN="$PR_READ_TOKEN" gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$BRANCH_NAME" \
+            --state merged \
+            --limit 1 \
+            --json number \
+            --jq 'length' 2>/dev/null || echo 0)
+          if [ "${MERGED_COUNT:-0}" -gt 0 ]; then
+            echo "Deleted branch '${BRANCH_NAME}' belonged to a merged PR; keeping any still-open issue in 'In Progress'."
+            exit 0
+          fi
+          bash .github/scripts/sync-project-board.sh \
+            --branch "$BRANCH_NAME" \
+            --status "To Do" \
+            --if-open-only \
+            --only-if-status "In Progress" \
+            --skip-if-open-pr
+
+  pr-closed-or-draft:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Sync Board on PR Merge / Close / Draft
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PR_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '2' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$PR_BASE_REF" != "dev" ]; then
+            echo "PR #${PR_NUMBER} targeted '${PR_BASE_REF}' rather than 'dev'; skipping board sync."
+            exit 0
+          fi
+          if [ "$PR_MERGED" = "true" ]; then
+            bash .github/scripts/sync-project-board.sh \
+              --pr "$PR_NUMBER" \
+              --status "Done" \
+              --status-if-open "In Progress" \
+              --status-if-other-open-pr "In Review"
+          else
+            ENCODED_HEAD=$(printf '%s' "$PR_HEAD_REF" | jq -Rr '@uri')
+            if GH_TOKEN="$PR_READ_TOKEN" gh api "repos/${GITHUB_REPOSITORY}/branches/${ENCODED_HEAD}" >/dev/null 2>&1; then
+              bash .github/scripts/sync-project-board.sh \
+                --pr "$PR_NUMBER" \
+                --status "In Progress" \
+                --if-open-only \
+                --only-if-status "In Review" \
+                --skip-if-open-pr
+            else
+              bash .github/scripts/sync-project-board.sh \
+                --pr "$PR_NUMBER" \
+                --status "To Do" \
+                --if-open-only \
+                --only-if-status "In Review,In Progress" \
+                --skip-if-open-pr
+            fi
+          fi

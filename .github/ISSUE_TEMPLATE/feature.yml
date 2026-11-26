@@ -1,0 +1,55 @@
+name: Feature / Requirement (FR-XX)
+description: Create a task for a SiteTrack feature or requirement from the spec
+title: "FR-XX: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Replace `FR-XX` in the title above with your requirement ID or scope prefix and short title (for example: `FR-18, FR-19: Implement Snags Workflow`, `Sec 8: Add ERD & Setup Docs`, or `docs: Update README`).
+
+  - type: input
+    id: requirement_id
+    attributes:
+      label: Requirement / Spec Reference
+      description: Which FR-XX ID(s), spec section, or setup/maintenance area does this issue cover?
+      placeholder: "e.g., FR-18, FR-19 (Section 5.2) or Section 8 (Docs / Setup)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Layer
+      description: Which part of SiteTrack will this change touch?
+      options:
+        - Backend (.NET API)
+        - Frontend (Angular UI)
+        - Full Stack (Backend + Frontend)
+        - Docs / Setup / Maintenance
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Goal & Acceptance Criteria
+      description: Summarize what needs to work, including API rules, roles, or UI screens.
+      placeholder: |
+        - Endpoints / UI behavior to implement
+        - Validation rules and permissions (RBAC)
+    validations:
+      required: true
+
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Task Checklist
+      description: Start each line with `- [ ] ` so **SiteTrack Reviewer** can verify and auto-tick completed items during PR review.
+      placeholder: |
+        - [ ] DTOs & validation
+        - [ ] Service & repository logic
+        - [ ] Controller endpoints / UI components
+        - [ ] Verify build and tests
+    validations:
+      required: true

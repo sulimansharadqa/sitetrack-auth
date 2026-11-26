@@ -1,0 +1,213 @@
+name: Protected Branch Push Guard & Build Check
+
+on:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: protected-push-guard-${{ github.ref_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  guard-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 10
+
+      - name: Generate SiteTrack Reviewer Token
+        id: reviewer_token
+        if: ${{ vars.REVIEWER_APP_CLIENT_ID != '' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.REVIEWER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+
+      - name: Check Direct Push & Detect .NET Changes
+        id: main_check
+        env:
+          GH_TOKEN: ${{ steps.reviewer_token.outputs.token || secrets.GITHUB_TOKEN }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          SENDER_TYPE: ${{ github.event.sender.type || 'User' }}
+          HEAD_MSG: ${{ github.event.head_commit.message || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CHANGED=""
+          if [ -n "${BEFORE_SHA:-}" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            CHANGED=$(git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" 2>/dev/null || true)
+            ALL_MSGS=$(git log --format=%B "${BEFORE_SHA}..${HEAD_SHA}" 2>/dev/null || printf '%s' "$HEAD_MSG")
+          else
+            CHANGED=$(git show --pretty="" --name-only "$HEAD_SHA" 2>/dev/null || true)
+            ALL_MSGS="$HEAD_MSG"
+          fi
+
+          NEEDS_DOTNET="false"
+          if [ -n "$CHANGED" ] && printf '%s\n' "$CHANGED" | tr -d '\r' | grep -qiE '\.(cs|csproj|slnx|sln|props|targets)$|(^|/)appsettings(\.[^/]+)?\.json$|(^|/)global\.json$|(^|/)NuGet\.config$'; then
+            NEEDS_DOTNET="true"
+          fi
+          echo "needs_dotnet=$NEEDS_DOTNET" >> "$GITHUB_OUTPUT"
+
+          # Skip alert for bots or explicit [allow-main] / setup-only pushes
+          if [ "$SENDER_TYPE" = "Bot" ] || [[ "$ACTOR" == *"[bot]" ]] || [ "$ACTOR" = "sitetrack-reviewer" ]; then
+            echo "Push initiated by bot ($ACTOR); skipping direct-push check."
+            exit 0
+          fi
+
+          if printf '%s\n' "$ALL_MSGS" | grep -qiE '\[allow-(main|dev)\]'; then
+            echo "Commit message includes maintainer allow flag; skipping direct-push alert."
+            exit 0
+          fi
+
+          if [ -n "$CHANGED" ] && ! printf '%s\n' "$CHANGED" | tr -d '\r' | grep -qivE '^(\.github|\.githooks|scripts|docs)/|^\.(gitattributes|gitignore)$'; then
+            echo "Push modified only CI/hooks/docs config; skipping direct-push alert."
+            exit 0
+          fi
+
+          PRS_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" 2>/dev/null || echo '[]')
+          PR_COUNT=$(printf '%s' "$PRS_JSON" | jq 'length' 2>/dev/null || echo 0)
+          if [ "${PR_COUNT:-0}" -eq 0 ]; then
+            sleep 3
+            PRS_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" 2>/dev/null || echo '[]')
+            PR_COUNT=$(printf '%s' "$PRS_JSON" | jq 'length' 2>/dev/null || echo 0)
+          fi
+
+          if [ "$TARGET_BRANCH" = "main" ]; then
+            REPO_OWNER="${GITHUB_REPOSITORY%%/*}"
+            VALID_DEV_PR=$(printf '%s' "$PRS_JSON" | jq --arg owner "$REPO_OWNER" '
+              any(.[]; .base.ref == "main" and .head.ref == "dev" and .user.login == $owner)
+            ' 2>/dev/null || echo "false")
+            if [ "$VALID_DEV_PR" = "true" ]; then
+              echo "Commit ${HEAD_SHA} came through owner dev -> main release PR; all good."
+              exit 0
+            fi
+          elif [ "${PR_COUNT:-0}" -gt 0 ]; then
+            echo "Commit ${HEAD_SHA} came through PR(s) (count=${PR_COUNT}); all good."
+            exit 0
+          fi
+
+          SHORT_SHA="${HEAD_SHA:0:7}"
+          ALERT_TITLE="Direct push to ${TARGET_BRANCH} detected (${SHORT_SHA})"
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${SHORT_SHA}\" in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+          if [ "${EXISTING:-0}" -gt 0 ]; then
+            echo "Direct-push alert issue for ${SHORT_SHA} already exists."
+            exit 0
+          fi
+
+          FILE_LIST=$(printf '%s\n' "$CHANGED" | head -n 15 | sed 's/^/- `/' | sed 's/$/`/')
+          [ -z "$FILE_LIST" ] && FILE_LIST="- *(unable to determine changed files)*"
+
+          {
+            echo "### Unauthorized Push to Protected Branch \`${TARGET_BRANCH}\`"
+            echo ""
+            echo "Hi @${ACTOR}, commit \`${SHORT_SHA}\` landed on \`${TARGET_BRANCH}\` without going through the required PR workflow (\`feature/* -> dev\`, or \`dev -> main\` by @${GITHUB_REPOSITORY%%/*})."
+            echo ""
+            echo "#### Changed Files"
+            printf '%s\n' "$FILE_LIST"
+            echo ""
+            echo "#### How to Fix This Safely"
+            echo "1. Save your changes on a proper branch from \`dev\`:"
+            echo "   \`\`\`bash"
+            echo "   git checkout -b feature/recover-${SHORT_SHA}"
+            echo "   git push -u origin feature/recover-${SHORT_SHA}"
+            echo "   \`\`\`"
+            echo "2. Open a Pull Request targeting \`dev\` with \`Closes #<issue-number>\`."
+            echo "3. Enable local Git safety hooks once on your machine so Git stops commits on \`dev\` / \`main\` automatically:"
+            echo "   - **Windows (PowerShell):** \`.\\scripts\\setup-dev.ps1\`"
+            echo "   - **macOS / Linux:** \`./scripts/setup-dev.sh\`"
+          } > "$RUNNER_TEMP/direct_push_alert.md"
+
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$ALERT_TITLE" \
+            --body-file "$RUNNER_TEMP/direct_push_alert.md" \
+            || echo "::warning::Failed to create direct-push alert issue."
+
+      - name: Restore NuGet Cache
+        id: nuget_cache
+        if: ${{ steps.main_check.outputs.needs_dotnet == 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.slnx', '**/*.sln', '**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Setup .NET SDK
+        if: ${{ steps.main_check.outputs.needs_dotnet == 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Verify .NET Build & Tests on main
+        id: main_dotnet
+        if: ${{ steps.main_check.outputs.needs_dotnet == 'true' && hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_FAILED=0
+          TARGET=""
+          if [ -f "SiteTrack.slnx" ]; then
+            TARGET="SiteTrack.slnx"
+          else
+            TARGET=$(find . -maxdepth 2 \( -name "*.slnx" -o -name "*.sln" \) | head -n 1 || true)
+          fi
+
+          if [ -n "${TARGET:-}" ]; then
+            if ! dotnet build "$TARGET" --configuration Release > "$RUNNER_TEMP/main_build.log" 2>&1; then
+              BUILD_FAILED=1
+            elif find . -name "*Test*.csproj" | grep -q .; then
+              if ! dotnet test "$TARGET" --no-build --configuration Release >> "$RUNNER_TEMP/main_build.log" 2>&1; then
+                BUILD_FAILED=1
+              fi
+            fi
+          fi
+
+          echo "build_failed=$BUILD_FAILED" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/main_build.log" ]; then
+            cat "$RUNNER_TEMP/main_build.log"
+          fi
+          exit "$BUILD_FAILED"
+
+      - name: Report Branch Build Failure
+        if: ${{ failure() && steps.main_dotnet.outputs.build_failed == '1' }}
+        env:
+          GH_TOKEN: ${{ steps.reviewer_token.outputs.token || secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${HEAD_SHA:0:7}"
+          {
+            echo "### \`${TARGET_BRANCH}\` Branch Build Failure (\`${SHORT_SHA}\`)"
+            echo ""
+            echo "Commit \`${SHORT_SHA}\` by @${ACTOR} broke the \`${TARGET_BRANCH}\` branch .NET Release build."
+            echo ""
+            echo '```text'
+            if [ -s "$RUNNER_TEMP/main_build.log" ]; then
+              tail -n 60 "$RUNNER_TEMP/main_build.log"
+            fi
+            echo '```'
+          } > "$RUNNER_TEMP/main_build_issue.md"
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "${TARGET_BRANCH} branch build failure (${SHORT_SHA})" \
+            --label "bug" \
+            --body-file "$RUNNER_TEMP/main_build_issue.md" \
+            || echo "::warning::Failed to report branch build failure."
