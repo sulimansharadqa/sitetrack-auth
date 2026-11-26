@@ -175,8 +175,7 @@ namespace sitetrack_02.API
 
             // Handle application exceptions globally.
             app.UseExceptionHandler();
-            app.UseStaticFiles();
-
+            
             // Enable serving uploaded photos and documents from wwwroot/
             app.UseStaticFiles();
 
