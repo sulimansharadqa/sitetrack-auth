@@ -214,6 +214,17 @@ namespace SiteTrack.Infra.Service
                 return;
             }
 
+
+            // Get the project manager's ID.
+            var managerId =
+                await projectMemberRepository.GetProjectManagerIdAsync(projectId);
+
+            // Allow the project manager to view members.
+            if (managerId == requesterId)
+            {
+                return;
+            }
+
             // Check if the requester is a project member.
             var isMember =
                 await projectMemberRepository.IsMemberAsync(

@@ -41,7 +41,13 @@ namespace SiteTrack.Infra.Service
 
             if (!roleExists)
             {
-                throw new InvalidOperationException("Role does not exist.");
+                throw new ValidationException(
+                    new[]
+                    {
+            new FluentValidation.Results.ValidationFailure(
+                "RoleId",
+                "The selected role does not exist.")
+                    });
             }
 
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
