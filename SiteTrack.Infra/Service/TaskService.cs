@@ -14,6 +14,7 @@ namespace SiteTrack.Infra.Service
         IProjectRepository projectRepository,
         IProjectService projectService,
         IUserRepository userRepository,
+        INotificationService notificationService,
         IValidator<CreateTaskDto> createValidator,
         IValidator<UpdateTaskDto> updateValidator) : ITaskService
     {
@@ -83,8 +84,8 @@ namespace SiteTrack.Infra.Service
             var task = dto.ToEntity(projectId);
             var createdTask = await taskRepository.CreateAsync(task);
 
-            // 5. Trigger Notification Hook (Mohammad Malkawi connects INotificationService/IEmailService)
-            // await NotifyAssigneeOnTaskCreatedAsync(createdTask, assignee, project);
+            // 5. Trigger Notification Hook
+            await NotifyAssigneeOnTaskCreatedAsync(createdTask, assignee, project);
 
             return createdTask.ToResponseDto();
         }
@@ -245,25 +246,37 @@ namespace SiteTrack.Infra.Service
 
         // ======================= Helper Function =======================
         // Notification Hooks (Reserved for Mohammad Malkawi)
-        private static Task NotifyAssigneeOnTaskCreatedAsync(ProjectTask task, User assignee, Project project)
+        private async Task NotifyAssigneeOnTaskCreatedAsync(ProjectTask task, User assignee, Project project)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService and IEmailService
-            return Task.CompletedTask;
+            await notificationService.CreateAsync(
+                assignee.Id,
+                "New Task Assigned",
+                $"You have been assigned to '{task.Title}' in project '{project.Name}'.",
+                $"/tasks/{task.Id}");
         }
-        private static Task NotifyManagerOnReviewSubmittedAsync(ProjectTask task)
+        private async Task NotifyManagerOnReviewSubmittedAsync(ProjectTask task)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService and IEmailService
-            return Task.CompletedTask;
+            if (task.Project is { ManagerId: > 0 } project)
+            {
+                await notificationService.CreateAsync(
+                    project.ManagerId,
+                    "Task Ready for Review",
+                    $"Task '{task.Title}' has been submitted for review.",
+                    $"/tasks/{task.Id}");
+            }
         }
         private static Task NotifyAssigneeOnTaskApprovedAsync(ProjectTask task)
         {
             // TODO: Mohammad Malkawi will plug in INotificationService
             return Task.CompletedTask;
         }
-        private static Task NotifyAssigneeOnTaskReturnedAsync(ProjectTask task, string reason)
+        private async Task NotifyAssigneeOnTaskReturnedAsync(ProjectTask task, string reason)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService and IEmailService
-            return Task.CompletedTask;
+            await notificationService.CreateAsync(
+                task.AssigneeId,
+                "Task Returned",
+                $"Task '{task.Title}' was returned: {reason.Trim()}",
+                $"/tasks/{task.Id}");
         }
         private static Task NotifyManagerOnTaskBlockedAsync(ProjectTask task, string reason)
         {

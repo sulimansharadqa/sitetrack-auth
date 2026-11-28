@@ -20,6 +20,7 @@ namespace SiteTrack.Infra.Service
         IProjectService projectService,
         IUserRepository userRepository,
         IFileStorageService fileStorageService,
+        INotificationService notificationService,
         IValidator<CreateSnagDto> createValidator,
         IValidator<AssignSnagDto> assignValidator,
         IValidator<MarkSnagFixedDto> markFixedValidator,
@@ -148,7 +149,13 @@ namespace SiteTrack.Infra.Service
 
             await snagRepository.UpdateAsync(snag);
 
-            // 8. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
+            // 8. In-App Notification (FR-22)
+            await notificationService.CreateAsync(
+                dto.AssignedToId,
+                "Snag Assigned",
+                $"You have been assigned to snag '{snag.Title}' at '{snag.Location}'.",
+                $"/projects/{snag.ProjectId}/snags/{snag.Id}");
+
             logger.LogInformation("Snag #{SnagId} assigned to user #{AssigneeId} with DueDate {DueDate}",
                 snag.Id, dto.AssignedToId, snag.DueDate);
 
@@ -296,7 +303,16 @@ namespace SiteTrack.Infra.Service
 
             await snagRepository.UpdateAsync(snag);
 
-            // 6. Notification & Email Hook (Mohammad Malkawi connects INotificationService & IEmailService in Phase 4)
+            // 6. In-App Notification (FR-22)
+            if (snag.AssignedToId.HasValue)
+            {
+                await notificationService.CreateAsync(
+                    snag.AssignedToId.Value,
+                    "Snag Reopened",
+                    $"Snag '{snag.Title}' was reopened: {snag.ReopenReason}",
+                    $"/projects/{snag.ProjectId}/snags/{snag.Id}");
+            }
+
             logger.LogInformation("Snag #{SnagId} reopened by user #{UserId} with reason: '{Reason}'",
                 snag.Id, currentUserId, snag.ReopenReason);
 
