@@ -15,6 +15,7 @@ namespace SiteTrack.Infra.Service
         IProjectService projectService,
         IUserRepository userRepository,
         INotificationService notificationService,
+        IEmailService emailService,
         IValidator<CreateTaskDto> createValidator,
         IValidator<UpdateTaskDto> updateValidator) : ITaskService
     {
@@ -253,6 +254,11 @@ namespace SiteTrack.Infra.Service
                 "New Task Assigned",
                 $"You have been assigned to '{task.Title}' in project '{project.Name}'.",
                 $"/tasks/{task.Id}");
+
+            await emailService.SendEmailAsync(
+                assignee.Email,
+                "SiteTrack: New Task Assigned",
+                $"<p>You have been assigned to task <strong>{task.Title}</strong> in project <strong>{project.Name}</strong>.</p>");
         }
         private async Task NotifyManagerOnReviewSubmittedAsync(ProjectTask task)
         {
@@ -263,6 +269,15 @@ namespace SiteTrack.Infra.Service
                     "Task Ready for Review",
                     $"Task '{task.Title}' has been submitted for review.",
                     $"/tasks/{task.Id}");
+
+                var manager = project.Manager ?? await userRepository.GetByIdAsync(project.ManagerId);
+                if (!string.IsNullOrWhiteSpace(manager?.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        manager.Email,
+                        "SiteTrack: Task Ready for Review",
+                        $"<p>Task <strong>{task.Title}</strong> has been submitted for review.</p>");
+                }
             }
         }
         private static Task NotifyAssigneeOnTaskApprovedAsync(ProjectTask task)
@@ -277,6 +292,15 @@ namespace SiteTrack.Infra.Service
                 "Task Returned",
                 $"Task '{task.Title}' was returned: {reason.Trim()}",
                 $"/tasks/{task.Id}");
+
+            var assignee = task.Assignee ?? await userRepository.GetByIdAsync(task.AssigneeId);
+            if (!string.IsNullOrWhiteSpace(assignee?.Email))
+            {
+                await emailService.SendEmailAsync(
+                    assignee.Email,
+                    "SiteTrack: Task Returned",
+                    $"<p>Task <strong>{task.Title}</strong> was returned.</p><p>Reason: {reason.Trim()}</p>");
+            }
         }
         private static Task NotifyManagerOnTaskBlockedAsync(ProjectTask task, string reason)
         {
