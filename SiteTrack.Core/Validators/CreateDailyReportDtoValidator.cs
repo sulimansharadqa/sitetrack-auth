@@ -1,0 +1,68 @@
+﻿
+using FluentValidation;
+using SiteTrack.Core.DTOs;
+using System.IO;
+
+namespace SiteTrack.Core.Validators
+{
+    public class CreateDailyReportDtoValidator
+        : AbstractValidator<CreateDailyReportDto>
+    {
+        private const long MaxFileSize = 2 * 1024 * 1024;
+
+        private static readonly string[] AllowedImageExtensions =
+        [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+        ];
+
+        public CreateDailyReportDtoValidator()
+        {
+            RuleFor(x => x.WorkDone)
+                .NotEmpty()
+                .WithMessage("Work done description is required.")
+                .Must(text =>
+                    !string.IsNullOrWhiteSpace(text) &&
+                    text.Trim().Length >= 10)
+                .WithMessage(
+                    "Work done description must be at least 10 characters.");
+
+            RuleFor(x => x.WorkersCount)
+                .GreaterThanOrEqualTo(1)
+                .WithMessage("Workers count must be at least 1.");
+
+            RuleFor(x => x.Photos)
+                .NotNull()
+                .WithMessage("Photos are required.")
+                .Must(photos =>
+                    photos != null &&
+                    photos.Count >= 1 &&
+                    photos.Count <= 6)
+                .WithMessage("You must upload between 1 and 6 photos.");
+
+            RuleForEach(x => x.Photos)
+                .Must(file => file != null && file.Length > 0)
+                .WithMessage("Photo file cannot be empty.")
+                .Must(file =>
+                    file != null &&
+                    file.Length <= MaxFileSize)
+                .WithMessage("Each photo must not exceed 2 MB.")
+                .Must(file =>
+                {
+                    if (file == null)
+                        return false;
+
+                    var extension =
+                        Path.GetExtension(file.FileName)
+                            .ToLowerInvariant();
+
+                    return AllowedImageExtensions.Contains(extension);
+                })
+                .WithMessage(
+                    "Only .jpg, .jpeg, .png, and .webp images are allowed.")
+                .When(x => x.Photos != null);
+        }
+    }
+}

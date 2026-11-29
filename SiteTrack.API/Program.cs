@@ -52,6 +52,10 @@ namespace sitetrack_02.API
             builder.Services.AddScoped<ITaskCommentRepository, TaskCommentRepository>();
             builder.Services.AddScoped<ITaskCommentService, TaskCommentService>();
 
+            // Register Daily Report Repository & Service
+            builder.Services.AddScoped<IDailyReportRepository, DailyReportRepository>();
+            builder.Services.AddScoped<IDailyReportService, DailyReportService>();
+
             // Register Snag Repository & Service
             builder.Services.AddScoped<ISnagRepository, SnagRepository>();
             builder.Services.AddScoped<ISnagService, SnagService>();
