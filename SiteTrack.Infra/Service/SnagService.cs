@@ -21,6 +21,7 @@ namespace SiteTrack.Infra.Service
         IUserRepository userRepository,
         IFileStorageService fileStorageService,
         INotificationService notificationService,
+        IEmailService emailService,
         IValidator<CreateSnagDto> createValidator,
         IValidator<AssignSnagDto> assignValidator,
         IValidator<MarkSnagFixedDto> markFixedValidator,
@@ -149,12 +150,17 @@ namespace SiteTrack.Infra.Service
 
             await snagRepository.UpdateAsync(snag);
 
-            // 8. In-App Notification (FR-22)
+            // 8. In-App Notification & Email (FR-22, FR-23)
             await notificationService.CreateAsync(
                 dto.AssignedToId,
                 "Snag Assigned",
                 $"You have been assigned to snag '{snag.Title}' at '{snag.Location}'.",
                 $"/projects/{snag.ProjectId}/snags/{snag.Id}");
+
+            await emailService.SendEmailAsync(
+                assignee.Email,
+                "SiteTrack: Snag Assigned",
+                $"<p>You have been assigned to snag <strong>{snag.Title}</strong> at <strong>{snag.Location}</strong>.</p>");
 
             logger.LogInformation("Snag #{SnagId} assigned to user #{AssigneeId} with DueDate {DueDate}",
                 snag.Id, dto.AssignedToId, snag.DueDate);
@@ -303,7 +309,7 @@ namespace SiteTrack.Infra.Service
 
             await snagRepository.UpdateAsync(snag);
 
-            // 6. In-App Notification (FR-22)
+            // 6. In-App Notification & Email (FR-22, FR-23)
             if (snag.AssignedToId.HasValue)
             {
                 await notificationService.CreateAsync(
@@ -311,6 +317,15 @@ namespace SiteTrack.Infra.Service
                     "Snag Reopened",
                     $"Snag '{snag.Title}' was reopened: {snag.ReopenReason}",
                     $"/projects/{snag.ProjectId}/snags/{snag.Id}");
+
+                var assignee = snag.AssignedTo ?? await userRepository.GetByIdAsync(snag.AssignedToId.Value);
+                if (!string.IsNullOrWhiteSpace(assignee?.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        assignee.Email,
+                        "SiteTrack: Snag Reopened",
+                        $"<p>Snag <strong>{snag.Title}</strong> was reopened.</p><p>Reason: {snag.ReopenReason}</p>");
+                }
             }
 
             logger.LogInformation("Snag #{SnagId} reopened by user #{UserId} with reason: '{Reason}'",
