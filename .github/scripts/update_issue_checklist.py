@@ -34,6 +34,12 @@ def normalize_task(text: str) -> str:
     return cleaned
 
 
+def normalize_alnum(text: str) -> str:
+    """Normalize punctuation and symbols (e.g., '&' -> 'and') for symbol-tolerant matching."""
+    cleaned = normalize_task(text).replace("&", " and ")
+    return " ".join(re.findall(r"[a-z0-9]+", cleaned))
+
+
 def run_gh_api(args: list[str], stdin_data: str | None = None) -> str:
     """Invoke `gh api` and return stdout, raising RuntimeError on failure."""
     res = subprocess.run(
@@ -120,6 +126,12 @@ def find_completed_lines(body: str, targets: list[str]) -> tuple[str, list[str]]
         if line_norm in norm_targets:
             matched_indices.add(idx)
 
+    # Symbol-tolerant exact match (handles '&' vs 'and', '/', trailing periods, etc.)
+    alnum_targets = {normalize_alnum(t) for t in targets if normalize_alnum(t)}
+    for idx, _prefix, rest, _line_norm in unchecked:
+        if idx not in matched_indices and normalize_alnum(rest) in alnum_targets:
+            matched_indices.add(idx)
+
     # Secondary unique substring match for shortened summaries (>= 18 chars)
     for target in norm_targets:
         if len(target) < 18:
@@ -136,13 +148,27 @@ def find_completed_lines(body: str, targets: list[str]) -> tuple[str, list[str]]
 
     # Tertiary unique keyword-overlap fallback for minor AI rephrasings
     for target in norm_targets:
+        target_alnum = normalize_alnum(target)
         if any(
-            line_norm == target or (len(target) >= 18 and (target in line_norm or line_norm in target))
-            for idx, _, _, line_norm in unchecked
+            line_norm == target
+            or normalize_alnum(rest) == target_alnum
+            or (len(target) >= 18 and (target in line_norm or line_norm in target))
+            for idx, _, rest, line_norm in unchecked
             if idx in matched_indices
         ):
             continue
         t_toks = content_tokens(target)
+        if not t_toks:
+            continue
+        # Unique exact token-set match handles short 1-2 word items like "`IEmailService` & `MailKitEmailService`"
+        exact_tok_candidates = [
+            idx
+            for idx, _prefix, _rest, line_norm in unchecked
+            if idx not in matched_indices and content_tokens(line_norm) == t_toks
+        ]
+        if len(exact_tok_candidates) == 1:
+            matched_indices.add(exact_tok_candidates[0])
+            continue
         if len(t_toks) < 3:
             continue
         scored: list[tuple[float, float, int]] = []
