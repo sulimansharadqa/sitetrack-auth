@@ -1,5 +1,7 @@
 
 using FluentValidation;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -7,6 +9,7 @@ using Microsoft.OpenApi;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
 using SiteTrack.Core.Validators;
+using SiteTrack.Infra.BackgroundJobs;
 using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
@@ -123,6 +126,19 @@ namespace sitetrack_02.API
 
             builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+            // Configure Hangfire with PostgreSQL storage (FR-24)
+            builder.Services.AddHangfire(config => config
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UsePostgreSqlStorage(options =>
+                    options.UseNpgsqlConnection(builder.Configuration.GetConnectionString("DefaultConnection"))));
+            builder.Services.AddHangfireServer();
+
+            builder.Services.AddScoped<OverdueTasksJob>();
+            builder.Services.AddScoped<MissingDailyReportJob>();
+            builder.Services.AddScoped<WeeklySummaryJob>();
+
             // Configure JWT Bearer Authentication
             builder.Services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -199,6 +215,27 @@ namespace sitetrack_02.API
 
             // Apply authorization rules based on the authenticated user's claims and roles
             app.UseAuthorization();
+
+            // Hangfire Dashboard protected for Admin only (FR-24)
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions
+            {
+                Authorization = [new HangfireAdminAuthorizationFilter()]
+            });
+
+            // Register Hangfire recurring jobs (FR-24)
+            var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>();
+            recurringJobManager.AddOrUpdate<OverdueTasksJob>(
+                "overdue-tasks-job",
+                job => job.ExecuteAsync(),
+                Cron.Daily(8));
+            recurringJobManager.AddOrUpdate<MissingDailyReportJob>(
+                "missing-daily-report-job",
+                job => job.ExecuteAsync(),
+                Cron.Daily(18));
+            recurringJobManager.AddOrUpdate<WeeklySummaryJob>(
+                "weekly-summary-job",
+                job => job.ExecuteAsync(),
+                Cron.Weekly(DayOfWeek.Sunday, 7));
 
             app.MapControllers();
 
