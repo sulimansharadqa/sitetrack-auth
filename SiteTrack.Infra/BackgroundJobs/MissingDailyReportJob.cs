@@ -92,7 +92,12 @@ public sealed class MissingDailyReportJob(
             }
         }
 
-        logger.LogInformation("MissingDailyReportJob: Sent {Count} missing daily report reminders for {Date}.",
-            missing.Count, today);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "MissingDailyReportJob: Sent {Count} missing daily report reminders for {Date}.",
+                missing.Count,
+                today);
+        }
     }
 }

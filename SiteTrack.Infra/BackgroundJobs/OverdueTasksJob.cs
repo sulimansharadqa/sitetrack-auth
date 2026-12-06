@@ -25,19 +25,21 @@ public sealed class OverdueTasksJob(
 
         var overdueTasks = await dbContext.Tasks
             .AsNoTracking()
-            .Where(t => t.Project.Status == ProjectStatus.Active
+            .Where(t => t.Project != null
+                     && t.Project.Status == ProjectStatus.Active
                      && t.Status != TaskStatus.Done
                      && t.DueDate < now
+                     && t.Assignee != null
                      && t.Assignee.IsActive)
             .Select(t => new
             {
                 t.Id,
                 t.Title,
                 t.DueDate,
-                ProjectName = t.Project.Name,
+                ProjectName = t.Project!.Name,
                 t.AssigneeId,
-                AssigneeName = t.Assignee.FullName,
-                AssigneeEmail = t.Assignee.Email
+                AssigneeName = t.Assignee!.FullName,
+                AssigneeEmail = t.Assignee!.Email
             })
             .ToListAsync();
 
@@ -97,7 +99,12 @@ public sealed class OverdueTasksJob(
             }
         }
 
-        logger.LogInformation("OverdueTasksJob: Processed {TaskCount} overdue tasks for {AssigneeCount} assignees.",
-            overdueTasks.Count, groupedByAssignee.Count());
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "OverdueTasksJob: Processed {TaskCount} overdue tasks for {AssigneeCount} assignees.",
+                overdueTasks.Count,
+                groupedByAssignee.Count());
+        }
     }
 }

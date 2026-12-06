@@ -67,9 +67,12 @@ public sealed class WeeklySummaryJob(
             }
             catch (Exception ex)
             {
+                if (logger.IsEnabled(LogLevel.Error))
+                {
                 logger.LogError(ex, "WeeklySummaryJob: Failed to send summary email for project {ProjectId} to {Email}",
                     project.Id, project.ManagerEmail);
             }
+        }
         }
 
         logger.LogInformation("WeeklySummaryJob: Sent weekly summaries for {Count} active projects.", activeProjects.Count);
