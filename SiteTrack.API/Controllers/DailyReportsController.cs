@@ -14,7 +14,7 @@ namespace sitetrack_02.API.Controllers
     public class DailyReportsController(
         IDailyReportService dailyReportService) : ControllerBase
     {
-        // Creates a daily report for a project
+        // Creates a daily report for a project.
         [HttpPost("projects/{projectId:int}/daily-reports")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<DailyReportResponseDto>> Create(
@@ -35,6 +35,41 @@ namespace sitetrack_02.API.Controllers
                 createdReport);
         }
 
+        // Gets all daily reports for a project.
+        [HttpGet("projects/{projectId:int}/daily-reports")]
+        public async Task<ActionResult<List<DailyReportResponseDto>>> GetProjectTimeline(
+            int projectId)
+        {
+            var currentUserId = GetCurrentUserId();
+            var currentUserRole = GetCurrentUserRole();
+
+            var reports = await dailyReportService.GetProjectTimelineAsync(
+                projectId,
+                currentUserId,
+                currentUserRole);
+
+            return Ok(reports);
+        }
+
+        // Gets a single daily report by ID.
+        [HttpGet("projects/{projectId:int}/daily-reports/{reportId:int}")]
+        public async Task<ActionResult<DailyReportResponseDto>> GetById(
+            int projectId,
+            int reportId)
+        {
+            var currentUserId = GetCurrentUserId();
+            var currentUserRole = GetCurrentUserRole();
+
+            var report = await dailyReportService.GetByIdAsync(
+                projectId,
+                reportId,
+                currentUserId,
+                currentUserRole);
+
+            return Ok(report);
+        }
+
+        // Gets the authenticated user's ID from the JWT token.
         private int GetCurrentUserId()
         {
             var userIdValue = User.FindFirstValue(
@@ -49,6 +84,7 @@ namespace sitetrack_02.API.Controllers
             return userId;
         }
 
+        // Gets the authenticated user's role from the JWT token.
         private string GetCurrentUserRole()
         {
             return User.FindFirstValue(ClaimTypes.Role)
