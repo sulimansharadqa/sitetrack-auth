@@ -139,5 +139,118 @@ namespace SiteTrack.Infra.Service
                 throw;
             }
         }
+
+        // Gets all daily reports for a project ordered newest first.
+        public async Task<List<DailyReportResponseDto>> GetProjectTimelineAsync(
+            int projectId,
+            int currentUserId,
+            string currentUserRole)
+        {
+            // Check whether the user can view reports for this project.
+            await EnsureCanViewReportsAsync(
+                projectId,
+                currentUserId,
+                currentUserRole);
+
+            // Get the project reports from the repository.
+            var reports = await dailyReportRepository
+                .GetProjectTimelineAsync(projectId);
+
+            // Map the reports to response DTOs.
+            return reports
+                .Select(report => report.ToResponseDto())
+                .ToList();
+        }
+
+        // Gets a single daily report within the specified project.
+        public async Task<DailyReportResponseDto> GetByIdAsync(
+            int projectId,
+            int reportId,
+            int currentUserId,
+            string currentUserRole)
+        {
+            // Check whether the user can view reports for this project.
+            await EnsureCanViewReportsAsync(
+                projectId,
+                currentUserId,
+                currentUserRole);
+
+            // Get the requested report from the repository.
+            var report = await dailyReportRepository
+                .GetByIdAsync(projectId, reportId);
+
+            if (report == null)
+            {
+                throw new NotFoundException("Daily report not found.");
+            }
+
+            // Map the report to a response DTO.
+            return report.ToResponseDto();
+        }
+
+        // Checks whether the user is authorized to view project reports.
+        private async Task EnsureCanViewReportsAsync(
+            int projectId,
+            int currentUserId,
+            string currentUserRole)
+        {
+            // Check that the project exists.
+            var projectExists =
+                await projectMemberRepository.ProjectExistsAsync(projectId);
+
+            if (!projectExists)
+            {
+                throw new NotFoundException("Project not found.");
+            }
+
+            // Normalize the user's role.
+            var role = currentUserRole.Trim()
+                .Replace(" ", "")
+                .Replace("_", "");
+
+            // Admin can view reports for all projects.
+            if (string.Equals(
+                role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // Check whether the user is the project manager.
+            if (string.Equals(
+                role, "ProjectManager", StringComparison.OrdinalIgnoreCase))
+            {
+                var managerId =
+                    await projectMemberRepository.GetProjectManagerIdAsync(projectId);
+
+                if (managerId != currentUserId)
+                {
+                    throw new ForbiddenException(
+                        "You are not allowed to view reports for this project.");
+                }
+
+                return;
+            }
+
+            // Check whether the site engineer is a member of the project.
+            if (string.Equals(
+                role, "SiteEngineer", StringComparison.OrdinalIgnoreCase))
+            {
+                var isMember =
+                    await projectMemberRepository.IsMemberAsync(
+                        projectId, currentUserId);
+
+                if (!isMember)
+                {
+                    throw new ForbiddenException(
+                        "You are not a member of this project.");
+                }
+
+                return;
+            }
+
+            // Reject users with unsupported roles.
+            throw new ForbiddenException(
+                "Your role is not allowed to view daily reports.");
+        }
     }
 }
