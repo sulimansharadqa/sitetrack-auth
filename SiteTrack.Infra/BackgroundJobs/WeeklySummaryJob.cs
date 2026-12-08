@@ -75,6 +75,9 @@ public sealed class WeeklySummaryJob(
         }
         }
 
-        logger.LogInformation("WeeklySummaryJob: Sent weekly summaries for {Count} active projects.", activeProjects.Count);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("WeeklySummaryJob: Sent weekly summaries for {Count} active projects.", activeProjects.Count);
+        }
     }
 }
