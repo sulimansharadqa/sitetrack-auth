@@ -1,16 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
 
 namespace sitetrack_02.API.Controllers
 {
     [Route("api/projects/{projectId:int}/documents")]
     [ApiController]
     [Authorize] // All project members and Admin (scoped per project in service)
-    public class ProjectDocumentsController(IDocumentService documentService) : ControllerBase
+    public class ProjectDocumentsController(IDocumentService documentService) : BaseController
     {
         // 1. GET /api/projects/{projectId:int}/documents (All project members & Admin)
         [HttpGet]
@@ -37,20 +35,5 @@ namespace sitetrack_02.API.Controllers
             return CreatedAtAction(nameof(GetDocuments), new { projectId }, result);
         }
 
-        // =================== Helper Methods =====================
-        private int GetCurrentUserId()
-        {
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                throw new UnauthorizedException("User ID is missing or invalid in authentication token.");
-            }
-            return userId;
-        }
-
-        private string GetCurrentUserRole()
-        {
-            return User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
-        }
     }
 }

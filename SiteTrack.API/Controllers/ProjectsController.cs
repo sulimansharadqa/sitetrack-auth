@@ -1,18 +1,15 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
-using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
 
 namespace sitetrack_02.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
     [Authorize] // All endpoints require authentication by default
-    public class ProjectsController(IProjectService projectService) : ControllerBase
+    public class ProjectsController(IProjectService projectService) : BaseController
     {
         // 1. GET /api/projects (All authenticated roles, scoped per role, paginated)
         // Admin sees all, Project Manager sees own + member, Site Engineer sees member projects only
@@ -95,23 +92,6 @@ namespace sitetrack_02.API.Controllers
             var currentUserRole = GetCurrentUserRole();
             await projectService.DeleteAsync(id, currentUserRole);
             return NoContent();
-        }
-
-        
-
-        // =================== Helper Method =====================
-        private int GetCurrentUserId()
-        {
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                throw new UnauthorizedException("User ID is missing or invalid in authentication token.");
-            }
-            return userId;
-        }
-        private string GetCurrentUserRole()
-        {
-            return User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
         }
         
     }
