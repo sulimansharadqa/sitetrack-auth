@@ -25,5 +25,18 @@ namespace sitetrack_02.API.Controllers
             var result = await dashboardService.GetKpisAsync(userId, role);
             return Ok(result);
         }
+
+        // GET /api/dashboard/charts (Role-scoped weekly task velocity & open snags by severity — FR-26, FR-27)
+        [HttpGet("charts")]
+        public async Task<ActionResult<DashboardChartsDto>> GetCharts()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedException("Invalid user token.");
+
+            var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+            var result = await dashboardService.GetChartsAsync(userId, role);
+            return Ok(result);
+        }
     }
 }
