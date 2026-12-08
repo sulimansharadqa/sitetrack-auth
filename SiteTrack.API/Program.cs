@@ -70,6 +70,9 @@ namespace sitetrack_02.API
             // Register Email Service (MailKit / SMTP — FR-23)
             builder.Services.AddScoped<IEmailService, MailKitEmailService>();
 
+            // Register Dashboard Service (FR-25, FR-27)
+            builder.Services.AddScoped<IDashboardService, DashboardService>();
+
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
