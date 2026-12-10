@@ -2,9 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
 
 namespace sitetrack_02.API.Controllers
 {
@@ -12,7 +10,7 @@ namespace sitetrack_02.API.Controllers
     [ApiController]
     [Authorize]
     public class DailyReportsController(
-        IDailyReportService dailyReportService) : ControllerBase
+        IDailyReportService dailyReportService) : BaseController
     {
         // Creates a daily report for a project.
         [HttpPost("projects/{projectId:int}/daily-reports")]
@@ -69,26 +67,5 @@ namespace sitetrack_02.API.Controllers
             return Ok(report);
         }
 
-        // Gets the authenticated user's ID from the JWT token.
-        private int GetCurrentUserId()
-        {
-            var userIdValue = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                throw new UnauthorizedException(
-                    "User ID is missing or invalid in authentication token.");
-            }
-
-            return userId;
-        }
-
-        // Gets the authenticated user's role from the JWT token.
-        private string GetCurrentUserRole()
-        {
-            return User.FindFirstValue(ClaimTypes.Role)
-                ?? string.Empty;
-        }
     }
 }

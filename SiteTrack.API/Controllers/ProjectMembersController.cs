@@ -2,14 +2,14 @@
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
+using sitetrack_02.API.Controllers;
 
 namespace SiteTrack.API.Controllers
 {
     [ApiController]
     [Route("api/projects/{projectId}/members")]
     [Authorize]
-    public class ProjectMembersController : ControllerBase
+    public class ProjectMembersController : BaseController
     {
         private readonly IProjectMemberService _projectMemberService;
 
@@ -29,11 +29,7 @@ namespace SiteTrack.API.Controllers
             [FromBody] AddProjectMemberRequestDto dto)
         {
             // Get the authenticated user's ID from the JWT token.
-            var requesterIdValue =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(requesterIdValue, out var requesterId))
-                return Unauthorized();
+            var requesterId = GetCurrentUserId();
 
             await _projectMemberService.AddMemberAsync(
                 projectId,
@@ -55,11 +51,7 @@ namespace SiteTrack.API.Controllers
             int userId)
         {
             // Get the authenticated user's ID from the JWT token.
-            var requesterIdValue =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(requesterIdValue, out var requesterId))
-                return Unauthorized();
+            var requesterId = GetCurrentUserId();
 
             // Remove the project member.
             await _projectMemberService.RemoveMemberAsync(
@@ -75,11 +67,7 @@ namespace SiteTrack.API.Controllers
         public async Task<IActionResult> GetProjectMembers(int projectId)
         {
             // Get the authenticated user's ID from the JWT token.
-            var requesterIdValue =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(requesterIdValue, out var requesterId))
-                return Unauthorized();
+            var requesterId = GetCurrentUserId();
 
             // Get all project members.
             var members = await _projectMemberService.GetProjectMembersAsync(

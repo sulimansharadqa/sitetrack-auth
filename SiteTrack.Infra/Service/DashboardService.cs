@@ -27,12 +27,20 @@ namespace SiteTrack.Infra.Service
             var openSnagsCount = await snagsQuery
                 .CountAsync(s => s.Status != SnagStatus.Closed);
 
+            var isSiteEngineer = !string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase)
+                              && !string.Equals(role, "ProjectManager", StringComparison.OrdinalIgnoreCase)
+                              && !string.Equals(role, "Project Manager", StringComparison.OrdinalIgnoreCase);
+
             var activeProjectProgresses = await projectsQuery
                 .Where(p => p.Status == ProjectStatus.Active)
                 .Select(p => new
                 {
-                    TotalTasks = p.Tasks.Count,
-                    DoneTasks = p.Tasks.Count(t => t.Status == TaskStatus.Done)
+                    TotalTasks = isSiteEngineer
+                        ? p.Tasks.Count(t => t.AssigneeId == userId)
+                        : p.Tasks.Count,
+                    DoneTasks = isSiteEngineer
+                        ? p.Tasks.Count(t => t.AssigneeId == userId && t.Status == TaskStatus.Done)
+                        : p.Tasks.Count(t => t.Status == TaskStatus.Done)
                 })
                 .ToListAsync();
 
