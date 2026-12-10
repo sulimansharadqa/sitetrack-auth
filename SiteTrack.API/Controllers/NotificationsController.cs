@@ -1,17 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
-using System.Threading.Tasks;
+
 
 namespace sitetrack_02.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class NotificationsController(INotificationService notificationService) : ControllerBase
+    public class NotificationsController(INotificationService notificationService) : BaseController
     {
         // GET /api/notifications (Authenticated user notifications + UnreadCount — FR-22)
         [HttpGet]
@@ -49,13 +47,6 @@ namespace sitetrack_02.API.Controllers
             return NoContent();
         }
 
-        private int GetCurrentUserId()
-        {
-            var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(claim, out var userId))
-                throw new UnauthorizedException("Invalid user identity claim.");
-
-            return userId;
-        }
+       
     }
 }

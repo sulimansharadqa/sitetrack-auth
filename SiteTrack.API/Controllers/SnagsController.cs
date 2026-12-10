@@ -2,18 +2,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using System.Collections.Generic;
-using System.Security.Claims;
-using System.Threading.Tasks;
+
 
 namespace sitetrack_02.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class SnagsController(ISnagService snagService) : ControllerBase
+    public class SnagsController(ISnagService snagService) : BaseController
     {
         // 1. GET /api/projects/{projectId:int}/snags (All project members & Admin)
         [HttpGet("/api/projects/{projectId:int}/snags")]
@@ -107,20 +104,6 @@ namespace sitetrack_02.API.Controllers
             return Ok(updated);
         }
 
-        // =================== Helper Methods =====================
-        private int GetCurrentUserId()
-        {
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                throw new UnauthorizedException("User ID is missing or invalid in authentication token.");
-            }
-            return userId;
-        }
-
-        private string GetCurrentUserRole()
-        {
-            return User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
-        }
+    
     }
 }

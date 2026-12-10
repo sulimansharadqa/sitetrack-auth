@@ -2,9 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using System.Security.Claims;
 
 namespace sitetrack_02.API.Controllers
 {
@@ -12,7 +10,7 @@ namespace sitetrack_02.API.Controllers
     [ApiController]
     [Authorize]
     public class TaskCommentsController(
-        ITaskCommentService taskCommentService) : ControllerBase
+        ITaskCommentService taskCommentService) : BaseController
     {
         // 1. GET /api/tasks/{taskId:int}/comments
         // Gets comments for a specific task.
@@ -106,26 +104,5 @@ namespace sitetrack_02.API.Controllers
             return Ok(comments);
         }
 
-        // =================== Helper Methods =====================
-
-        private int GetCurrentUserId()
-        {
-            var userIdValue = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                throw new UnauthorizedException(
-                    "User ID is missing or invalid in authentication token.");
-            }
-
-            return userId;
-        }
-
-        private string GetCurrentUserRole()
-        {
-            return User.FindFirstValue(ClaimTypes.Role)
-                ?? string.Empty;
-        }
     }
 }
