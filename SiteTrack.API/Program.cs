@@ -73,9 +73,6 @@ namespace sitetrack_02.API
             // Register Dashboard Service (FR-25, FR-27)
             builder.Services.AddScoped<IDashboardService, DashboardService>();
 
-            // Register Report Export Service (FR-28)
-            builder.Services.AddScoped<IReportExportService, ReportExportService>();
-
             // Register FluentValidation validators from the Core assembly
             builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
 
