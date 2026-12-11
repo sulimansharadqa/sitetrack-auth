@@ -4,9 +4,8 @@ using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
 using System.Security.Claims;
-using System.Threading.Tasks;
 
-namespace sitetrack_02.API.Controllers
+namespace SiteTrack.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
@@ -14,6 +13,9 @@ namespace sitetrack_02.API.Controllers
     public class DashboardController(IDashboardService dashboardService) : ControllerBase
     {
         // GET /api/dashboard/kpis (Role-scoped 4 KPI cards — FR-25, FR-27)
+        /// <summary>Gets the 4 role-scoped dashboard KPI cards (Active Projects, Overdue Tasks, Open Snags, Average Progress %).</summary>
+        [ProducesResponseType(typeof(DashboardKpisDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [HttpGet("kpis")]
         public async Task<ActionResult<DashboardKpisDto>> GetKpis()
         {
@@ -27,6 +29,9 @@ namespace sitetrack_02.API.Controllers
         }
 
         // GET /api/dashboard/charts (Role-scoped weekly task velocity & open snags by severity — FR-26, FR-27)
+        /// <summary>Gets the 2 role-scoped dashboard charts (8-week completed tasks &amp; open snags by severity per project).</summary>
+        [ProducesResponseType(typeof(DashboardChartsDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [HttpGet("charts")]
         public async Task<ActionResult<DashboardChartsDto>> GetCharts()
         {

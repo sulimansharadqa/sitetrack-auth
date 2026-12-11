@@ -1,10 +1,10 @@
 ﻿
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using SiteTrack.Core.Service;
+using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Service;
 
-namespace sitetrack_02.API.Controllers
+namespace SiteTrack.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -18,6 +18,10 @@ namespace sitetrack_02.API.Controllers
         }
 
         // Allows users to log in without an existing JWT token
+        /// <summary>Authenticates a user with email and password and returns a JWT token.</summary>
+        /// <remarks>Public endpoint (`[AllowAnonymous]`). Rejects deactivated accounts (`IsActive = false`) with `401 Unauthorized`.</remarks>
+        [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [AllowAnonymous]
         [HttpPost("login")]
         public async Task<ActionResult<LoginResponseDto>> Login(
@@ -37,10 +41,5 @@ namespace sitetrack_02.API.Controllers
                 });
             }
         }
-
-
     }
-
-
-
 }

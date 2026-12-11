@@ -13,6 +13,15 @@ namespace SiteTrack.Core.DTOs
         string? CoverPhotoUrl
         );
 
+    /// <summary>Payload to update an existing project.</summary>
+    /// <param name="Name">Project name (3-200 chars).</param>
+    /// <param name="ClientName">Client organization name (max 200 chars).</param>
+    /// <param name="Location">Site location (max 250 chars).</param>
+    /// <param name="StartDate">Project start date (UTC).</param>
+    /// <param name="PlannedEndDate">Planned completion date (UTC, &gt;= StartDate).</param>
+    /// <param name="Budget">Project budget (&gt;= 0, decimal 18,2).</param>
+    /// <param name="CoverPhotoUrl">Optional cover photo URL returned by /api/projects/upload-cover.</param>
+    /// <param name="Status">Accepted values: Planning, Active, OnHold, Completed (Completed makes project read-only).</param>
     public record UpdateProjectDto(
         string Name,
         string ClientName,
@@ -103,10 +112,18 @@ namespace SiteTrack.Core.DTOs
         DateTime CreatedAt
     );
 
-    // DTO for PATCH /api/projects/{id}/status
+    /// <summary>Payload to change a project's status.</summary>
+    /// <param name="Status">Accepted values: Planning, Active, OnHold, Completed (Completed makes project read-only).</param>
     public record ChangeProjectStatusDto(ProjectStatus Status);
 
-    // Query parameters for pagination, search, filtering, and sorting
+    /// <summary>Query parameters for project list pagination, search, filtering, and sorting.</summary>
+    /// <param name="Page">1-based page number (default 1).</param>
+    /// <param name="PageSize">Items per page (1-100, default 10).</param>
+    /// <param name="Search">Case-insensitive search by project Name or Code.</param>
+    /// <param name="Status">Filter by status: Planning, Active, OnHold, or Completed.</param>
+    /// <param name="ManagerId">Filter by Project Manager user ID.</param>
+    /// <param name="SortBy">Accepted values: endDate (default) or progress.</param>
+    /// <param name="SortDesc">Set true for descending sort order.</param>
     public record ProjectQueryParameters(
         int Page = 1,
         int PageSize = 10,

@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Service;
-using sitetrack_02.API.Controllers;
 
 namespace SiteTrack.API.Controllers
 {
@@ -19,9 +18,15 @@ namespace SiteTrack.API.Controllers
             _projectMemberService = projectMemberService;
         }
 
-
-
         // Adds a member to a project.
+        /// <summary>Adds an active user to a project.</summary>
+        /// <remarks>Allowed roles: **Admin** or owning **Project Manager**. Rejected if project is `Completed`.</remarks>
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [HttpPost]
         [Authorize(Roles = "Admin,Project Manager")]
         public async Task<IActionResult> AddMember(
@@ -42,8 +47,14 @@ namespace SiteTrack.API.Controllers
                 new { message = "Member added successfully." });
         }
 
-
         // Removes a member from a project.
+        /// <summary>Removes a member from a project.</summary>
+        /// <remarks>Allowed roles: **Admin** or owning **Project Manager**. Project manager cannot remove themselves.</remarks>
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [HttpDelete("{userId}")]
         [Authorize(Roles = "Admin,Project Manager")]
         public async Task<IActionResult> RemoveMember(
@@ -63,6 +74,12 @@ namespace SiteTrack.API.Controllers
         }
 
         // Gets all members of a project.
+        /// <summary>Lists all members of a project.</summary>
+        /// <remarks>Allowed: project members, owning Project Manager, or Admin (`403` for non-members).</remarks>
+        [ProducesResponseType(typeof(List<ProjectMemberResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [HttpGet]
         public async Task<IActionResult> GetProjectMembers(int projectId)
         {
@@ -76,4 +93,5 @@ namespace SiteTrack.API.Controllers
 
             return Ok(members);
         }
-    } }
+    }
+}

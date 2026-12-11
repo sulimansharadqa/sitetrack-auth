@@ -3,7 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.Exceptions;
 
-namespace sitetrack_02.API.Controllers
+namespace SiteTrack.API.Controllers
 {
     public abstract class BaseController : ControllerBase
     {

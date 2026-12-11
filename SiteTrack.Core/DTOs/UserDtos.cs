@@ -7,6 +7,13 @@
          string ConfirmNewPassword
     );
 
+    /// <summary>Admin payload to create a new staff account.</summary>
+    /// <param name="FullName">Staff full name (max 100 chars).</param>
+    /// <param name="Email">Unique email address (max 150 chars).</param>
+    /// <param name="PhoneNumber">Phone number (max 20 chars).</param>
+    /// <param name="JobTitle">Job title (max 100 chars).</param>
+    /// <param name="RoleId">Seeded role ID: 1 = Admin, 2 = Project Manager, 3 = Site Engineer.</param>
+    /// <param name="Password">Initial password (minimum 8 chars).</param>
     public record CreateUserRequestDto
      (string FullName,
          string Email,

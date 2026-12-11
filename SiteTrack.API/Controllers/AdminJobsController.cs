@@ -10,6 +10,10 @@ namespace sitetrack_02.API.Controllers;
 [Authorize(Roles = "Admin")]
 public sealed class AdminJobsController(IBackgroundJobClient backgroundJobClient) : ControllerBase
 {
+    /// <summary>Immediately enqueues the corresponding Hangfire background job for demo/testing (Admin only).</summary>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPost("trigger-overdue-check")]
     public IActionResult TriggerOverdueCheck()
     {
@@ -17,6 +21,10 @@ public sealed class AdminJobsController(IBackgroundJobClient backgroundJobClient
         return Ok(new { message = "Overdue tasks job enqueued.", jobId });
     }
 
+    /// <summary>Immediately enqueues the corresponding Hangfire background job for demo/testing (Admin only).</summary>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPost("trigger-missing-reports")]
     public IActionResult TriggerMissingReports()
     {
@@ -24,6 +32,10 @@ public sealed class AdminJobsController(IBackgroundJobClient backgroundJobClient
         return Ok(new { message = "Missing daily report job enqueued.", jobId });
     }
 
+    /// <summary>Immediately enqueues the corresponding Hangfire background job for demo/testing (Admin only).</summary>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPost("trigger-weekly-summary")]
     public IActionResult TriggerWeeklySummary()
     {

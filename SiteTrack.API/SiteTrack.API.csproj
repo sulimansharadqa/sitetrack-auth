@@ -4,8 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>sitetrack_02.API</RootNamespace>
+    <RootNamespace>SiteTrack.API</RootNamespace>
     <UserSecretsId>dcb630da-4136-4194-8ebd-030994bf39bf</UserSecretsId>
+	<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	<NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

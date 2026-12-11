@@ -3,7 +3,11 @@ using SiteTrack.Core.Enums;
 
 namespace SiteTrack.Core.DTOs
 {
-    // FR-18: Any member logs a snag: title, location, severity, and photo (multipart/form-data)
+    /// <summary>Multipart payload to log a new snag.</summary>
+    /// <param name="Title">Short snag title (3-200 chars).</param>
+    /// <param name="Location">Site location (e.g., Floor 3, room 302; 2-200 chars).</param>
+    /// <param name="Severity">Accepted values: Minor, Major, Critical.</param>
+    /// <param name="Photo">Required before-photo (.jpg, .jpeg, .png, .webp; &lt;= 2 MB).</param>
     public record CreateSnagDto(
         string Title,
         string Location,
@@ -17,7 +21,8 @@ namespace SiteTrack.Core.DTOs
         DateTime DueDate
     );
 
-    // FR-19: Assignee fixes the snag and uploads an after photo (multipart/form-data)
+    /// <summary>Multipart payload to mark an assigned snag as fixed.</summary>
+    /// <param name="AfterPhoto">Required after-photo (.jpg, .jpeg, .png, .webp; &lt;= 2 MB).</param>
     public record MarkSnagFixedDto(
         IFormFile AfterPhoto
     );
@@ -27,7 +32,10 @@ namespace SiteTrack.Core.DTOs
         string Reason
     );
 
-    // Query filters for GET /api/projects/{projectId}/snags
+    /// <summary>Query filters for listing project snags.</summary>
+    /// <param name="Status">Accepted values: Open, Assigned, Fixed, Closed.</param>
+    /// <param name="Severity">Accepted values: Minor, Major, Critical.</param>
+    /// <param name="AssignedToId">Filter by assigned user ID.</param>
     public record SnagFilterDto(
         SnagStatus? Status = null,
         SnagSeverity? Severity = null,

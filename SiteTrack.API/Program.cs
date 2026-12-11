@@ -134,6 +134,19 @@ namespace sitetrack_02.API
                     {
                         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                     });
+
+                var apiXmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+                var apiXmlPath = Path.Combine(AppContext.BaseDirectory, apiXmlFile);
+                if (File.Exists(apiXmlPath))
+                {
+                    options.IncludeXmlComments(apiXmlPath, includeControllerXmlComments: true);
+                }
+
+                var coreXmlPath = Path.Combine(AppContext.BaseDirectory, "SiteTrack.Core.xml");
+                if (File.Exists(coreXmlPath))
+                {
+                    options.IncludeXmlComments(coreXmlPath);
+                }
             });
 
 
