@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿
+using FluentValidation;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
@@ -17,7 +18,8 @@ namespace SiteTrack.Infra.Service
         INotificationService notificationService,
         IEmailService emailService,
         IValidator<CreateTaskDto> createValidator,
-        IValidator<UpdateTaskDto> updateValidator) : ITaskService
+        IValidator<UpdateTaskDto> updateValidator,
+        IAuditService auditService) : ITaskService
     {
         public async Task<List<TaskResponseDto>> GetByProjectAsync(
             int projectId,
@@ -62,16 +64,16 @@ namespace SiteTrack.Infra.Service
             var project = await projectRepository.GetByIdAsync(projectId)
                 ?? throw new NotFoundException($"Project with ID {projectId} was not found.");
 
-            // 1.Verify project is not Completed (Read-Only Rule)
+            // Verify project is not Completed (Read-Only Rule)
             await projectService.EnsureProjectNotCompletedAsync(projectId);
 
-            // 2. Only the Project Manager of the project or an Admin can create tasks
+            // Only the Project Manager of the project or an Admin can create tasks
             var isAdmin = string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
 
             if (!isAdmin && project.ManagerId != currentUserId)
                 throw new ForbiddenException("Only the project manager or an Admin can create tasks for this project.");
 
-            // 3.Verify AssigneeId is an active member of ProjectId
+            // Verify AssigneeId is an active member of ProjectId
             var isAssigneeMember = await projectRepository.IsUserMemberOrManagerAsync(projectId, dto.AssigneeId);
 
             if (!isAssigneeMember)
@@ -81,11 +83,11 @@ namespace SiteTrack.Infra.Service
             if (assignee is null || !assignee.IsActive)
                 throw new BadRequestException("The assigned user account is not active.");
 
-            // 4. Initial status is ToDo (handled in TaskMapping)
+            // Initial status is ToDo (handled in TaskMapping)
             var task = dto.ToEntity(projectId);
             var createdTask = await taskRepository.CreateAsync(task);
 
-            // 5. Trigger Notification Hook
+            // Trigger Notification Hook
             await NotifyAssigneeOnTaskCreatedAsync(createdTask, assignee, project);
 
             return createdTask.ToResponseDto();
@@ -140,10 +142,10 @@ namespace SiteTrack.Infra.Service
             var task = await taskRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Task with ID {id} was not found.");
 
-            // 1. Verify project is not Completed
+            // Verify project is not Completed
             await projectService.EnsureProjectNotCompletedAsync(task.ProjectId);
 
-            // 2. Done is final — cannot transition out of Done
+            // Done is final — cannot transition out of Done
             if (task.Status == TaskStatus.Done)
                 throw new BadRequestException("Task is already Done and cannot be transitioned to any other status.");
 
@@ -162,7 +164,8 @@ namespace SiteTrack.Infra.Service
                         throw new ForbiddenException("Only the assigned engineer can start this task.");
                     task.Status = TaskStatus.InProgress;
                     break;
-                // SendForReview: InProgress -> InReview (Allowed: Assignee only; Side effect: notify + email Project Manager)
+
+                // SendForReview: InProgress -> InReview (Allowed: Assignee only)
                 case "sendforreview":
                 case "submitforreview":
                 case "review":
@@ -173,17 +176,21 @@ namespace SiteTrack.Infra.Service
                     task.Status = TaskStatus.InReview;
                     await NotifyManagerOnReviewSubmittedAsync(task);
                     break;
-                // Approve: InReview -> Done (Allowed: Project Manager or Admin; Side effect: CompletedAt = UtcNow)
+
+                // Approve: InReview -> Done (Allowed: Project Manager or Admin)
                 case "approve":
                     if (task.Status != TaskStatus.InReview)
                         throw new BadRequestException($"Cannot approve task. Current status is '{task.Status}', but must be 'InReview'.");
                     if (!isManager)
                         throw new ForbiddenException("Only the project manager or an Admin can approve this task.");
+
                     task.Status = TaskStatus.Done;
                     task.CompletedAt = DateTime.UtcNow;
+
                     await NotifyAssigneeOnTaskApprovedAsync(task);
                     break;
-                // Return: InReview -> InProgress (Allowed: Project Manager or Admin; Rule: Reason is required)
+
+                // Return: InReview -> InProgress (Allowed: Project Manager or Admin)
                 case "return":
                     if (task.Status != TaskStatus.InReview)
                         throw new BadRequestException($"Cannot return task. Current status is '{task.Status}', but must be 'InReview'.");
@@ -191,11 +198,14 @@ namespace SiteTrack.Infra.Service
                         throw new ForbiddenException("Only the project manager or an Admin can return this task.");
                     if (string.IsNullOrWhiteSpace(transition.Reason))
                         throw new BadRequestException("A reason is required when returning a task.");
+
                     task.Status = TaskStatus.InProgress;
                     task.ReturnReason = transition.Reason.Trim();
+
                     await NotifyAssigneeOnTaskReturnedAsync(task, transition.Reason);
                     break;
-                // Block: ToDo or InProgress -> Blocked (Allowed: Assignee or Project Manager; Rule: Reason is required)
+
+                // Block: ToDo or InProgress -> Blocked
                 case "block":
                     if (task.Status != TaskStatus.ToDo && task.Status != TaskStatus.InProgress)
                         throw new BadRequestException($"Cannot block task. Current status is '{task.Status}', but must be 'ToDo' or 'InProgress'.");
@@ -203,25 +213,51 @@ namespace SiteTrack.Infra.Service
                         throw new ForbiddenException("Only the assignee, project manager, or an Admin can block this task.");
                     if (string.IsNullOrWhiteSpace(transition.Reason))
                         throw new BadRequestException("A reason is required when blocking a task.");
+
                     task.Status = TaskStatus.Blocked;
                     task.ReturnReason = transition.Reason.Trim();
+
                     await NotifyManagerOnTaskBlockedAsync(task, transition.Reason);
                     break;
-                // Unblock: Blocked -> InProgress (Allowed: Project Manager or Admin)
+
+                // Unblock: Blocked -> InProgress
                 case "unblock":
                     if (task.Status != TaskStatus.Blocked)
                         throw new BadRequestException($"Cannot unblock task. Current status is '{task.Status}', but must be 'Blocked'.");
                     if (!isManager)
                         throw new ForbiddenException("Only the project manager or an Admin can unblock this task.");
+
                     task.Status = TaskStatus.InProgress;
                     task.ReturnReason = null;
+
                     await NotifyAssigneeOnTaskUnblockedAsync(task);
                     break;
+
                 default:
                     throw new BadRequestException($"Invalid transition action '{transition.Action}'. Allowed actions: Start, SendForReview, Approve, Return, Block, Unblock.");
             }
 
             await taskRepository.UpdateAsync(task);
+
+            // Record audit events only after a successful database update.
+            if (action == "approve")
+            {
+                await auditService.LogAsync(
+                    currentUserId,
+                    "Task Approved",
+                    "Task",
+                    id,
+                    $"Task '{task.Title}' was approved and moved to Done.");
+            }
+            else if (action == "return")
+            {
+                await auditService.LogAsync(
+                    currentUserId,
+                    "Task Returned",
+                    "Task",
+                    id,
+                    $"Task '{task.Title}' was returned to InProgress. Reason: {task.ReturnReason}");
+            }
         }
 
         public async Task DeleteAsync(
@@ -245,8 +281,7 @@ namespace SiteTrack.Infra.Service
             await taskRepository.DeleteAsync(id);
         }
 
-        // ======================= Helper Function =======================
-        // Notification Hooks (Reserved for Mohammad Malkawi)
+        // Notification Hooks
         private async Task NotifyAssigneeOnTaskCreatedAsync(ProjectTask task, User assignee, Project project)
         {
             await notificationService.CreateAsync(
@@ -260,6 +295,7 @@ namespace SiteTrack.Infra.Service
                 "SiteTrack: New Task Assigned",
                 $"<p>You have been assigned to task <strong>{task.Title}</strong> in project <strong>{project.Name}</strong>.</p>");
         }
+
         private async Task NotifyManagerOnReviewSubmittedAsync(ProjectTask task)
         {
             if (task.Project is { ManagerId: > 0 } project)
@@ -280,11 +316,13 @@ namespace SiteTrack.Infra.Service
                 }
             }
         }
+
         private static Task NotifyAssigneeOnTaskApprovedAsync(ProjectTask task)
         {
             // TODO: Mohammad Malkawi will plug in INotificationService
             return Task.CompletedTask;
         }
+
         private async Task NotifyAssigneeOnTaskReturnedAsync(ProjectTask task, string reason)
         {
             await notificationService.CreateAsync(
@@ -302,18 +340,17 @@ namespace SiteTrack.Infra.Service
                     $"<p>Task <strong>{task.Title}</strong> was returned.</p><p>Reason: {reason.Trim()}</p>");
             }
         }
+
         private static Task NotifyManagerOnTaskBlockedAsync(ProjectTask task, string reason)
         {
             // TODO: Mohammad Malkawi will plug in INotificationService
             return Task.CompletedTask;
         }
+
         private static Task NotifyAssigneeOnTaskUnblockedAsync(ProjectTask task)
         {
             // TODO: Mohammad Malkawi will plug in INotificationService
             return Task.CompletedTask;
         }
-
     }
-
 }
-

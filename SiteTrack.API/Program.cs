@@ -23,6 +23,9 @@ namespace sitetrack_02.API
         {
             var builder = WebApplication.CreateBuilder(args);
 
+            builder.Services.AddHttpContextAccessor();
+
+
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
 

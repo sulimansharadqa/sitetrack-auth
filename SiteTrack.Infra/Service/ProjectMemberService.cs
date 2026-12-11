@@ -9,7 +9,8 @@ namespace SiteTrack.Infra.Service
 {
     public class ProjectMemberService(
         IProjectMemberRepository projectMemberRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IAuditService auditService)
         : IProjectMemberService
     {
         // Adds a user to a project.
@@ -32,7 +33,7 @@ namespace SiteTrack.Infra.Service
             if (await projectMemberRepository.IsProjectCompletedAsync(projectId))
             {
                 throw new BadRequestException("Completed project is read-only.");
-            } 
+            }
 
             // Check whether the requester can manage project members.
             await EnsureCanManageMembersAsync(projectId, requesterId);
@@ -74,6 +75,14 @@ namespace SiteTrack.Infra.Service
 
             // Save the new project member.
             await projectMemberRepository.AddAsync(projectMember);
+
+            // Record the audit event.
+            await auditService.LogAsync(
+                requesterId,
+                "Member Added",
+                "Project",
+                projectId,
+                $"User ID {userId} was added to project {projectId} with project role '{projectRole.Trim()}'.");
         }
 
         // Removes a user from a project.
@@ -121,11 +130,21 @@ namespace SiteTrack.Infra.Service
                     "The project manager cannot remove themselves from the project.");
             }
 
-
-
-
             // Remove the project member.
-            return await projectMemberRepository.RemoveAsync(projectId, userId);
+            var result = await projectMemberRepository.RemoveAsync(projectId, userId);
+
+            if (result)
+            {
+                // Record the audit event only after successful removal.
+                await auditService.LogAsync(
+                    requesterId,
+                    "Member Removed",
+                    "Project",
+                    projectId,
+                    $"User ID {userId} was removed from project {projectId}.");
+            }
+
+            return result;
         }
 
         // Gets all members of a project.
@@ -152,13 +171,13 @@ namespace SiteTrack.Infra.Service
             // Map project members to response DTOs.
             return members.Select(pm => new ProjectMemberResponseDto
             (
-                ProjectId : pm.ProjectId,
-                UserId : pm.UserId,
-                FullName : pm.User.FullName,
-                Email : pm.User.Email,
-                PhotoUrl : pm.User.PhotoUrl,
-                ProjectRole : pm.ProjectRole,
-                JoinedAt : pm.JoinedAt
+                ProjectId: pm.ProjectId,
+                UserId: pm.UserId,
+                FullName: pm.User.FullName,
+                Email: pm.User.Email,
+                PhotoUrl: pm.User.PhotoUrl,
+                ProjectRole: pm.ProjectRole,
+                JoinedAt: pm.JoinedAt
             )).ToList();
         }
 
@@ -213,7 +232,6 @@ namespace SiteTrack.Infra.Service
             {
                 return;
             }
-
 
             // Get the project manager's ID.
             var managerId =

@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿
+using FluentValidation;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Enums;
@@ -15,7 +16,8 @@ namespace SiteTrack.Infra.Service
     public class ProjectService(
         IProjectRepository projectRepository,
         IValidator<CreateProjectDto> createValidator,
-        IValidator<UpdateProjectDto> updateValidator) : IProjectService
+        IValidator<UpdateProjectDto> updateValidator,
+        IAuditService auditService) : IProjectService
     {
         private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
         private const long MaxPhotoBytes = 2 * 1024 * 1024; // 2 MB
@@ -36,7 +38,7 @@ namespace SiteTrack.Infra.Service
             var project = await projectRepository.GetByIdWithDetailsAsync(id)
                 ?? throw new NotFoundException($"Project with Id {id} was not found.");
 
-            //Enforce EnsureMemberOrAdminAsync on GetById (non-member gets 403 Forbidden)
+            // Enforce EnsureMemberOrAdminAsync on GetById (non-member gets 403 Forbidden)
             await EnsureMemberOrAdminAsync(id, currentUserId, currentUserRole);
 
             return project.ToDetailDto();
@@ -49,14 +51,14 @@ namespace SiteTrack.Infra.Service
         {
             await createValidator.ValidateAndThrowAsync(dto);
 
-            // 1. Check Code uniqueness (throw ConflictException -> 409 if duplicate)
+            // Check Code uniqueness
             var codeExists = await projectRepository.CodeExistsAsync(dto.Code);
             if (codeExists)
                 throw new ConflictException($"A project with code '{dto.Code}' already exists.");
 
             var project = dto.ToEntity(currentUserId);
 
-            // 2. Auto-add creator Project Manager to ProjectMembers on creation
+            // Auto-add creator Project Manager to ProjectMembers on creation
             project.Members.Add(new ProjectMember
             {
                 UserId = currentUserId,
@@ -67,6 +69,14 @@ namespace SiteTrack.Infra.Service
             var createdProject = await projectRepository.CreateAsync(project);
 
             var projectDetails = await projectRepository.GetByIdWithDetailsAsync(createdProject.Id);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Project Created",
+                "Project",
+                createdProject.Id,
+                $"Project '{createdProject.Name}' with code '{createdProject.Code}' was created.");
+
             return projectDetails!.ToDetailDto();
         }
 
@@ -82,9 +92,12 @@ namespace SiteTrack.Infra.Service
             var project = await projectRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Project with ID {id} was not found.");
 
-            // Only Amin or the project assigned Manager can edit it
-            if (!string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) && project.ManagerId != currentUserId)
+            // Only Admin or the project assigned Manager can edit it
+            if (!string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) &&
+                project.ManagerId != currentUserId)
+            {
                 throw new ForbiddenException("Only the project manager or an Admin can edit this project.");
+            }
 
             // Enforce Completed Project Read-Only Rule
             if (project.Status == ProjectStatus.Completed)
@@ -92,6 +105,13 @@ namespace SiteTrack.Infra.Service
 
             project.UpdateFromDto(dto);
             await projectRepository.UpdateAsync(project);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Project Updated",
+                "Project",
+                id,
+                $"Project '{project.Name}' with code '{project.Code}' was updated.");
         }
 
         // PATCH /api/projects/{id}/status: Change status between Planning, Active, OnHold, Completed
@@ -143,9 +163,11 @@ namespace SiteTrack.Infra.Service
             string currentUserRole)
         {
             // Admin has access to all projects
-            if (string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase)) return;
+            if (string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase))
+                return;
 
             var isMemberOrManager = await projectRepository.IsUserMemberOrManagerAsync(projectId, currentUserId);
+
             if (!isMemberOrManager)
                 throw new ForbiddenException("You are not a member of this project.");
         }
@@ -170,10 +192,16 @@ namespace SiteTrack.Infra.Service
                 throw new InvalidFileException("Cover photo must not exceed 2 MB.");
 
             var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
             if (!AllowedImageExtensions.Contains(extension))
                 throw new InvalidFileException("Only [.jpg, .jpeg, .png, .webp] image files are allowed.");
 
-            var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "projects");
+            var folder = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot",
+                "uploads",
+                "projects");
+
             Directory.CreateDirectory(folder);
 
             var uniqueFileName = $"{Guid.NewGuid()}{extension}";
@@ -184,6 +212,5 @@ namespace SiteTrack.Infra.Service
 
             return $"/uploads/projects/{uniqueFileName}";
         }
-
     }
 }
