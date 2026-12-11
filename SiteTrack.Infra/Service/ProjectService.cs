@@ -7,9 +7,6 @@ using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SiteTrack.Infra.Service
 {
@@ -17,7 +14,8 @@ namespace SiteTrack.Infra.Service
         IProjectRepository projectRepository,
         IValidator<CreateProjectDto> createValidator,
         IValidator<UpdateProjectDto> updateValidator,
-        IAuditService auditService) : IProjectService
+        IAuditService auditService,
+        IFileStorageService fileStorageService) : IProjectService
     {
         private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
         private const long MaxPhotoBytes = 2 * 1024 * 1024; // 2 MB
@@ -188,29 +186,11 @@ namespace SiteTrack.Infra.Service
             string fileName,
             long length)
         {
-            if (length <= 0 || length > MaxPhotoBytes)
-                throw new InvalidFileException("Cover photo must not exceed 2 MB.");
-
-            var extension = Path.GetExtension(fileName).ToLowerInvariant();
-
-            if (!AllowedImageExtensions.Contains(extension))
-                throw new InvalidFileException("Only [.jpg, .jpeg, .png, .webp] image files are allowed.");
-
-            var folder = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot",
-                "uploads",
+            return await fileStorageService.SaveFileAsync(
+                stream,
+                fileName,
+                length,
                 "projects");
-
-            Directory.CreateDirectory(folder);
-
-            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
-            var filePath = Path.Combine(folder, uniqueFileName);
-
-            await using var fileStream = File.Create(filePath);
-            await stream.CopyToAsync(fileStream);
-
-            return $"/uploads/projects/{uniqueFileName}";
         }
     }
 }
