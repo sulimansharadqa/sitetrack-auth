@@ -39,12 +39,19 @@ namespace SiteTrack.Infra.Service
             await EnsureCanManageMembersAsync(projectId, requesterId);
 
             // Check if the user exists.
-            var userExists =
-                await projectMemberRepository.UserExistsAsync(userId);
+            // Check if the user exists.
+            var targetUser = await userRepository.GetByIdAsync(userId);
 
-            if (!userExists)
+            if (targetUser == null)
             {
                 throw new NotFoundException("User not found.");
+            }
+
+            // Prevent adding inactive users to the project.
+            if (!targetUser.IsActive)
+            {
+                throw new BadRequestException(
+                    "Cannot add an inactive user to the project.");
             }
 
             // Check if the user is already a member.

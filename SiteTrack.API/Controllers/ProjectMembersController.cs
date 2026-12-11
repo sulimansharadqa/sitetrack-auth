@@ -23,7 +23,7 @@ namespace SiteTrack.API.Controllers
 
         // Adds a member to a project.
         [HttpPost]
-        [Authorize(Roles = "Admin,Project Manager")]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
         public async Task<IActionResult> AddMember(
             int projectId,
             [FromBody] AddProjectMemberRequestDto dto)
@@ -45,7 +45,7 @@ namespace SiteTrack.API.Controllers
 
         // Removes a member from a project.
         [HttpDelete("{userId}")]
-        [Authorize(Roles = "Admin,Project Manager")]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
         public async Task<IActionResult> RemoveMember(
             int projectId,
             int userId)

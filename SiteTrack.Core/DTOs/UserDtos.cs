@@ -17,14 +17,12 @@
     );
 
     public record UpdateUserRequestDto
-    (   string FullName ,
-
-         string Email ,
-
-         string PhoneNumber ,
-
-         string? PhotoUrl 
-    );
+(
+    string FullName,
+    string Email,
+    string PhoneNumber,
+    string JobTitle
+);
     public record UpdateUserStatusRequestDto
     (
          bool IsActive
