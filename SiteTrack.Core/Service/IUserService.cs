@@ -18,7 +18,10 @@ public interface IUserService
 
     // Deactivates a user account.
     // Changes the active status of a user account.
-    Task<bool> SetUserActiveStatusAsync(int userId, bool isActive);
+    Task<bool> SetUserActiveStatusAsync(
+     int userId,
+     bool isActive,
+     int performedByUserId);
 
 
 

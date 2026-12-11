@@ -135,7 +135,7 @@ namespace SiteTrack.Infra.Service
             user.FullName = dto.FullName.Trim();
             user.Email = email;
             user.PhoneNumber = dto.PhoneNumber.Trim();
-            user.PhotoUrl = dto.PhotoUrl;
+            user.JobTitle = dto.JobTitle.Trim();
 
             await userRepository.UpdateAsync(user);
 
@@ -217,14 +217,33 @@ namespace SiteTrack.Infra.Service
 
         // Activates or deactivates a user account.
         public async Task<bool> SetUserActiveStatusAsync(
-            int userId,
-            bool isActive)
+      int userId,
+      bool isActive,
+      int performedByUserId)
         {
             var user = await userRepository.GetByIdAsync(userId);
 
             if (user == null)
             {
                 return false;
+            }
+
+            // Get the user who performed the action.
+            var performedByUser = await userRepository
+                .GetByIdWithRoleAsync(performedByUserId);
+
+            if (performedByUser == null)
+            {
+                throw new UnauthorizedException("User not found.");
+            }
+
+            // Prevent Admin from deactivating their own account.
+            if (userId == performedByUserId &&
+                !isActive &&
+                performedByUser.Role.Name == "Admin")
+            {
+                throw new BadRequestException(
+                    "Admin cannot deactivate their own account.");
             }
 
             var wasActive = user.IsActive;
@@ -240,18 +259,12 @@ namespace SiteTrack.Infra.Service
 
             if (wasActive && !isActive)
             {
-                var currentUserId = httpContextAccessor.HttpContext?
-                    .User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-                if (int.TryParse(currentUserId, out var performedByUserId))
-                {
-                    await auditService.LogAsync(
-                        performedByUserId,
-                        "Account Deactivated",
-                        "User",
-                        userId,
-                        "User account was deactivated.");
-                }
+                await auditService.LogAsync(
+                    performedByUserId,
+                    "Account Deactivated",
+                    "User",
+                    userId,
+                    "User account was deactivated.");
             }
 
             return true;
