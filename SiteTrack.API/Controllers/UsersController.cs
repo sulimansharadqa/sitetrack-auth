@@ -1,12 +1,11 @@
-﻿using FluentValidation;
+﻿
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
-using SiteTrack.Infra.Service;
 using sitetrack_02.API.Controllers;
-using System.Security.Claims;
+
 
 namespace SiteTrack.API.Controllers
 {
@@ -102,9 +101,7 @@ namespace SiteTrack.API.Controllers
             [FromBody] ChangeUserRoleRequestDto dto)
         {
             // Call the service to change the user's role.
-            var updatedUser = await _userService.ChangeUserRoleAsync(
-                id,
-                dto.RoleId);
+            var updatedUser = await _userService.ChangeUserRoleAsync( id, dto.RoleId, GetCurrentUserId());
 
             // Return 404 if the user does not exist.
             if (updatedUser == null)
@@ -117,7 +114,7 @@ namespace SiteTrack.API.Controllers
         }
 
 
-        // Allows only Admins to activate or deactivate a user.
+
         // Allows only Admins to activate or deactivate a user.
         [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}/status")]

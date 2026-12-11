@@ -1,7 +1,5 @@
 ﻿
-using System.Security.Claims;
 using FluentValidation;
-using Microsoft.AspNetCore.Http;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
@@ -18,8 +16,7 @@ namespace SiteTrack.Infra.Service
         IValidator<ChangeUserRoleRequestDto> changeUserRoleValidator,
         IValidator<ChangePasswordRequestDto> changePasswordValidator,
         IFileStorageService fileStorageService,
-        IAuditService auditService,
-        IHttpContextAccessor httpContextAccessor)
+        IAuditService auditService)
         : IUserService
     {
         public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto)
@@ -147,9 +144,7 @@ namespace SiteTrack.Infra.Service
         }
 
         // Changes the role assigned to an existing user.
-        public async Task<UserResponseDto?> ChangeUserRoleAsync(
-            int userId,
-            int roleId)
+        public async Task<UserResponseDto?> ChangeUserRoleAsync(  int userId, int roleId,int performedByUserId)
         {
             var validationResult = await changeUserRoleValidator.ValidateAsync(
                 new ChangeUserRoleRequestDto(RoleId: roleId));
@@ -199,18 +194,12 @@ namespace SiteTrack.Infra.Service
 
             var newRoleName = updatedUser.Role?.Name ?? "Unknown";
 
-            var currentUserId = httpContextAccessor.HttpContext?
-                .User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (int.TryParse(currentUserId, out var performedByUserId))
-            {
-                await auditService.LogAsync(
-                    performedByUserId,
-                    "Role Changed",
-                    "User",
-                    userId,
-                    $"Role changed from '{oldRoleName}' to '{newRoleName}'.");
-            }
+            await auditService.LogAsync(
+               performedByUserId,
+               "Role Changed",
+                "User",
+               userId,
+             $"Role changed from '{oldRoleName}' to '{newRoleName}'.");
 
             return UserMapping.ToResponseDto(updatedUser);
         }
