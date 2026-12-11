@@ -17,7 +17,6 @@ namespace sitetrack_02.API.Controllers
             _authService = authService;
         }
 
-        // Allows users to log in without an existing JWT token
         // Allows users to log in without an existing JWT token.
         [AllowAnonymous]
         [HttpPost("login")]

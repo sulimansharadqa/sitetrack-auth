@@ -29,11 +29,11 @@ namespace SiteTrack.Infra.Service
             // Normalize email before searching.
             var normalizedEmail = dto.Email?.Trim().ToLowerInvariant();
 
-            if (string.IsNullOrWhiteSpace(normalizedEmail))
+            if (string.IsNullOrWhiteSpace(normalizedEmail) ||
+              string.IsNullOrWhiteSpace(dto.Password))
             {
                 throw new UnauthorizedException("Invalid email or password.");
             }
-
 
 
             var user = await _context.Users
