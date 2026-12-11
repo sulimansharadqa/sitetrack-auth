@@ -1,11 +1,11 @@
-﻿
-using FluentValidation;
+﻿using FluentValidation;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
+using System.Net;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
 
 namespace SiteTrack.Infra.Service
@@ -115,18 +115,32 @@ namespace SiteTrack.Infra.Service
             if (task.Status == TaskStatus.Done)
                 throw new BadRequestException("Done tasks cannot be edited.");
 
-            // If assignee changed, verify new assignee is a member of the project
-            if (task.AssigneeId != dto.AssigneeId)
+            // If assignee changed, verify new assignee is an active member of the project
+            var assigneeChanged = task.AssigneeId != dto.AssigneeId;
+            User? newAssignee = null;
+
+            if (assigneeChanged)
             {
                 var isAssigneeMember = await projectRepository.IsUserMemberOrManagerAsync(task.ProjectId, dto.AssigneeId);
                 if (!isAssigneeMember)
                 {
                     throw new BadRequestException("The new assignee must be an assigned member of this project.");
                 }
+
+                newAssignee = await userRepository.GetByIdAsync(dto.AssigneeId);
+                if (newAssignee is null || !newAssignee.IsActive)
+                {
+                    throw new BadRequestException("The assigned user account is not active.");
+                }
             }
 
             task.UpdateFromDto(dto);
             await taskRepository.UpdateAsync(task);
+
+            if (assigneeChanged && newAssignee is not null && task.Project is not null)
+            {
+                await NotifyAssigneeOnTaskCreatedAsync(task, newAssignee, task.Project);
+            }
         }
 
         // Enforce Task Lifecycle Transitions
@@ -319,7 +333,7 @@ namespace SiteTrack.Infra.Service
 
         private static Task NotifyAssigneeOnTaskApprovedAsync(ProjectTask task)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService
+            // Brief Table 5.1: Approve side effects are CompletedAt & project progress only.
             return Task.CompletedTask;
         }
 
@@ -341,15 +355,33 @@ namespace SiteTrack.Infra.Service
             }
         }
 
-        private static Task NotifyManagerOnTaskBlockedAsync(ProjectTask task, string reason)
+        private async Task NotifyManagerOnTaskBlockedAsync(ProjectTask task, string reason)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService
-            return Task.CompletedTask;
+            if (task.Project is { ManagerId: > 0 } project)
+            {
+                var trimmedReason = reason.Trim();
+
+                await notificationService.CreateAsync(
+                    project.ManagerId,
+                    "Task Blocked",
+                    $"Task '{task.Title}' was blocked: {trimmedReason}",
+                    $"/tasks/{task.Id}");
+
+                var manager = project.Manager ?? await userRepository.GetByIdAsync(project.ManagerId);
+                if (!string.IsNullOrWhiteSpace(manager?.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        manager.Email,
+                        "SiteTrack: Task Blocked",
+                        $"<p>Task <strong>{WebUtility.HtmlEncode(task.Title)}</strong> was blocked.</p>" +
+                        $"<p>Reason: {WebUtility.HtmlEncode(trimmedReason)}</p>");
+                }
+            }
         }
 
         private static Task NotifyAssigneeOnTaskUnblockedAsync(ProjectTask task)
         {
-            // TODO: Mohammad Malkawi will plug in INotificationService
+            // Brief Table 5.1: Unblock has no required notification side effects.
             return Task.CompletedTask;
         }
     }
