@@ -18,6 +18,7 @@ namespace SiteTrack.Infra.Data
 
         public DbSet<TaskComment> TaskComments => Set<TaskComment>();
         public DbSet<DailyReport> DailyReports => Set<DailyReport>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();

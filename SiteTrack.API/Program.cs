@@ -23,6 +23,9 @@ namespace sitetrack_02.API
         {
             var builder = WebApplication.CreateBuilder(args);
 
+            builder.Services.AddHttpContextAccessor();
+
+
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -58,6 +61,10 @@ namespace sitetrack_02.API
             // Register Daily Report Repository & Service
             builder.Services.AddScoped<IDailyReportRepository, DailyReportRepository>();
             builder.Services.AddScoped<IDailyReportService, DailyReportService>();
+
+            // Register Audit Repository & Service
+            builder.Services.AddScoped<IAuditRepository, AuditRepository>();
+            builder.Services.AddScoped<IAuditService, AuditService>();
 
             // Register Snag Repository & Service
             builder.Services.AddScoped<ISnagRepository, SnagRepository>();
