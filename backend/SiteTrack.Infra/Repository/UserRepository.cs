@@ -1,0 +1,139 @@
+﻿
+using Microsoft.EntityFrameworkCore;
+using SiteTrack.Core.Entities;
+using SiteTrack.Core.Repository;
+using SiteTrack.Infra.Data;
+
+namespace SiteTrack.Infra.Repository
+{
+    public class UserRepository : IUserRepository
+    {
+        private readonly AppDbContext _context;
+
+        public UserRepository(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // Checks whether a user with the specified email already exists.
+        // Used to prevent duplicate email registrations.
+        public async Task<bool> EmailExistsAsync(string email)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.Email == email);
+        }
+
+        // Checks whether the specified role exists in the Roles table.
+        // Ensures that a user cannot be assigned to an invalid role.
+        public async Task<bool> RoleExistsAsync(int roleId)
+        {
+            return await _context.Roles
+                .AnyAsync(r => r.Id == roleId);
+        }
+
+        // Adds a new user entity to the Entity Framework Change Tracker.
+        // The changes are not persisted until SaveChangesAsync is called.
+        public async Task AddAsync(User user)
+        {
+            await _context.Users.AddAsync(user);
+        }
+
+        // Persists all pending changes to the database.
+        public async Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
+        }
+
+        // Retrieves all users along with their associated roles.
+        // Include is used to eagerly load the Role navigation property.
+        public async Task<List<User>> GetAllAsync()
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .ToListAsync();
+        }
+
+        // Retrieves a specific user by ID, including the associated role.
+        // Returns null if no matching user is found.
+        public async Task<User?> GetByIdWithRoleAsync(int userId)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
+        public async Task<List<User>> SearchAsync(string searchTerm)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u =>
+                    EF.Functions.ILike(u.FullName, $"%{searchTerm}%") ||
+                    EF.Functions.ILike(u.Email, $"%{searchTerm}%"))
+                .OrderBy(u => u.FullName)
+                .ToListAsync();
+        }
+
+
+        // Checks whether the email is already used by another user.
+        // Excludes the current user from the check.
+        public async Task<bool> EmailExistsForOtherUserAsync(string email, int userId)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.Email == email && u.Id != userId);
+        }
+
+
+        // Retrieves a user by ID.
+        // Returns null if the user does not exist.
+        public async Task<User?> GetByIdAsync(int userId)
+        {
+            return await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
+
+
+
+        // Updates an existing user and saves the changes to the database.
+        public async Task UpdateAsync(User user)
+        {
+            _context.Users.Update(user);
+
+            await _context.SaveChangesAsync();
+        }
+
+        // Deactivates an existing user account.
+        // Activates or deactivates a user account.
+        public async Task<bool> SetUserActiveStatusAsync(
+            int userId,
+            bool isActive)
+        {
+            // Find the user by ID.
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            // Return false if the user does not exist.
+            if (user == null)
+            {
+                return false;
+            }
+
+            // Update the user's active status.
+            user.IsActive = isActive;
+
+            // Save the changes to the database.
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+
+
+
+
+
+
+
+    }
+}
