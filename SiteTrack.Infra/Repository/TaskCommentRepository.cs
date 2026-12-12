@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Repository;

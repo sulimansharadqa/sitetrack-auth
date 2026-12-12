@@ -2,14 +2,11 @@
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Entities;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace SiteTrack.Infra.Service
 {

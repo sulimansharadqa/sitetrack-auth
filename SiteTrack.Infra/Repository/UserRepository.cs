@@ -1,8 +1,8 @@
 ﻿
-using SiteTrack.Core.Repository;
-using SiteTrack.Core.Entities;
-using SiteTrack.Infra.Data;
 using Microsoft.EntityFrameworkCore;
+using SiteTrack.Core.Entities;
+using SiteTrack.Core.Repository;
+using SiteTrack.Infra.Data;
 
 namespace SiteTrack.Infra.Repository
 {

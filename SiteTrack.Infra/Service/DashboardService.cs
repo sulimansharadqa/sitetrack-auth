@@ -3,10 +3,6 @@ using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
 
 namespace SiteTrack.Infra.Service

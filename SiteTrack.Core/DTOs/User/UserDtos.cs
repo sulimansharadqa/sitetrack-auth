@@ -14,47 +14,32 @@
     /// <param name="JobTitle">Job title (max 100 chars).</param>
     /// <param name="RoleId">Seeded role ID: 1 = Admin, 2 = Project Manager, 3 = Site Engineer.</param>
     /// <param name="Password">Initial password (minimum 8 chars).</param>
-    public record CreateUserRequestDto
-     (string FullName,
-         string Email,
-         string PhoneNumber,
-         string JobTitle,
-         int RoleId,
-         string Password
+    public record CreateUserRequestDto(
+        string FullName,
+        string Email,
+        string PhoneNumber,
+        string JobTitle,
+        int RoleId,
+        string Password
     );
 
-    public record UpdateUserRequestDto
-    (   string FullName ,
-
-         string Email ,
-
-         string PhoneNumber ,
-
-         string? PhotoUrl 
+    public record UpdateUserRequestDto(
+        string FullName ,
+        string Email ,
+        string PhoneNumber ,
+        string? PhotoUrl 
     );
-    public record UpdateUserStatusRequestDto
-    (
-         bool IsActive
-    );
+    public record UpdateUserStatusRequestDto(bool IsActive);
 
-    public record UserResponseDto
-    (
-         int Id,
-
-         string FullName,
-
-         string Email,
-
-         string PhoneNumber,
-
-         string JobTitle,
-
-         string? PhotoUrl,
-
-         string Role,
-
-         bool IsActive,
-
-         DateTime CreatedAt
+    public record UserResponseDto(
+        int Id,
+        string FullName,
+        string Email,
+        string PhoneNumber,
+        string JobTitle,
+        string? PhotoUrl,
+        string Role,
+        bool IsActive,
+        DateTime CreatedAt
     );
 }

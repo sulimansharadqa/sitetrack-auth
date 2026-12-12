@@ -1,9 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using SiteTrack.Core.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SiteTrack.Infra.Data
 {

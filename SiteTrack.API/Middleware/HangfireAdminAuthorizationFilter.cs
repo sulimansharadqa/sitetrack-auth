@@ -1,6 +1,6 @@
 using Hangfire.Dashboard;
 
-namespace sitetrack_02.API.Middleware;
+namespace SiteTrack.API.Middleware;
 
 /// <summary>
 /// Restricts access to the Hangfire dashboard (/hangfire) to authenticated Admin users only.

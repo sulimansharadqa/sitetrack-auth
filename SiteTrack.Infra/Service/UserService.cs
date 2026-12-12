@@ -1,13 +1,12 @@
 ﻿
-using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
+using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using SiteTrack.Core.Mappings;
+using System.Security.Claims;
 
 namespace SiteTrack.Infra.Service
 {

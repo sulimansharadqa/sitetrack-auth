@@ -20,19 +20,14 @@ public interface IUserService
     // Changes the active status of a user account.
     Task<bool> SetUserActiveStatusAsync(int userId, bool isActive);
 
-
-
     Task<UserResponseDto?> UploadProfilePhotoAsync(
     int userId,
     Stream fileStream,
     string fileName,
     long fileLength);
 
-
     Task<bool> ChangeMyPasswordAsync(
     int userId,
     ChangePasswordRequestDto dto);
-
-
 
 }

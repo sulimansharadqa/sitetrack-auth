@@ -1,10 +1,9 @@
-﻿
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.Exceptions;
 
-namespace sitetrack_02.API.Middleware
+namespace SiteTrack.API.Middleware
 {
     public sealed class GlobalExceptionHandler(
         IProblemDetailsService problemDetailsService,

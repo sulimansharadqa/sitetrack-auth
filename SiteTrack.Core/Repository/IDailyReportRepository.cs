@@ -1,5 +1,4 @@
-﻿
-using SiteTrack.Core.Entities;
+﻿using SiteTrack.Core.Entities;
 
 namespace SiteTrack.Core.Repository
 {

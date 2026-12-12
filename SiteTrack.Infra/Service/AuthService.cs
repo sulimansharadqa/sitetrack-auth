@@ -1,13 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SiteTrack.Core.Service;
-using SiteTrack.Infra.Data;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Service;
+using SiteTrack.Infra.Data;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 
 namespace SiteTrack.Infra.Service
@@ -25,16 +23,16 @@ namespace SiteTrack.Infra.Service
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
         {
             var user = await _context.Users
-     .Include(u => u.Role)
-     .SingleOrDefaultAsync(u => u.Email == dto.Email);
+                 .Include(u => u.Role)
+                 .SingleOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null)
             {
                 throw new UnauthorizedAccessException("Invalid email or password.");
             }
-          
-        if (!user.IsActive)
+
+            if (!user.IsActive)
             {
-                 throw new UnauthorizedAccessException("Your account is deactivated.");
+                throw new UnauthorizedAccessException("Your account is deactivated.");
             }
             if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
@@ -48,9 +46,9 @@ namespace SiteTrack.Infra.Service
 
 
             if (string.IsNullOrWhiteSpace(jwtKey) ||
-           string.IsNullOrWhiteSpace(issuer) ||
-            string.IsNullOrWhiteSpace(audience) ||
-             string.IsNullOrWhiteSpace(expirationMinutes))
+                string.IsNullOrWhiteSpace(issuer) ||
+                string.IsNullOrWhiteSpace(audience) ||
+                string.IsNullOrWhiteSpace(expirationMinutes))
             {
                 throw new InvalidOperationException("JWT settings are missing.");
             }
@@ -63,16 +61,14 @@ namespace SiteTrack.Infra.Service
 
             var securityKey = new SymmetricSecurityKey(keyBytes);
 
-
-            var credentials = new SigningCredentials(securityKey,  SecurityAlgorithms.HmacSha256);
-
+            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
             var claims = new List<Claim>
             {
-        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-        new Claim(ClaimTypes.Email, user.Email),
-        new Claim(ClaimTypes.Name, user.FullName),
-        new Claim(ClaimTypes.Role, user.Role.Name)
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Name, user.FullName),
+                new Claim(ClaimTypes.Role, user.Role.Name)
              };
 
             var tokenDescriptor = new SecurityTokenDescriptor
@@ -91,14 +87,12 @@ namespace SiteTrack.Infra.Service
             var jwtToken = tokenHandler.WriteToken(token);
             return new LoginResponseDto
             (
-                Token : jwtToken,
-                Email : user.Email,
-                FullName : user.FullName,
-                Role : user.Role.Name
+                Token: jwtToken,
+                Email: user.Email,
+                FullName: user.FullName,
+                Role: user.Role.Name
             );
 
         }
-
-
     }
 }

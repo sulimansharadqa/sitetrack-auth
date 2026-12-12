@@ -34,7 +34,7 @@ namespace SiteTrack.Infra.Data.Configurations
 
             builder.Property(p => p.CoverPhotoUrl).HasMaxLength(500);
 
-            
+
             builder.Property(p => p.Status)
                 .HasConversion<string>() // Store enum as readable string in PostgreSQL
                 .HasMaxLength(50);
@@ -46,9 +46,9 @@ namespace SiteTrack.Infra.Data.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Relationship: Project -> Tasks (Cascade delete)
-            builder.HasMany(p=> p.Tasks)
-                .WithOne(t=> t.Project)
-                .HasForeignKey(t=> t.ProjectId)
+            builder.HasMany(p => p.Tasks)
+                .WithOne(t => t.Project)
+                .HasForeignKey(t => t.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             //Relationship: Project -> Documents (Cascade delete)
@@ -56,7 +56,7 @@ namespace SiteTrack.Infra.Data.Configurations
                 .WithOne(d => d.Project)
                 .HasForeignKey(d => d.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
-                
+
         }
     }
 }

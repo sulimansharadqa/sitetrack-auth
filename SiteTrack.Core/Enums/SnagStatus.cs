@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace SiteTrack.Core.Enums
+﻿namespace SiteTrack.Core.Enums
 {
     /// <summary>Workflow status of a snag (enforced via Table 5.2 transitions).</summary>
     public enum SnagStatus

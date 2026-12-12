@@ -1,5 +1,4 @@
-﻿
-namespace SiteTrack.Core.Entities
+﻿namespace SiteTrack.Core.Entities
 {
     public class AuditLog
     {

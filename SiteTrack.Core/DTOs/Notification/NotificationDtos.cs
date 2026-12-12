@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace SiteTrack.Core.DTOs
 {
     // Single notification item returned to the client

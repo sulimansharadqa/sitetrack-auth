@@ -171,6 +171,5 @@ namespace SiteTrack.API.Controllers
             await taskService.DeleteAsync(id, currentUserId, currentUserRole);
             return NoContent();
         }
-
     }
 }

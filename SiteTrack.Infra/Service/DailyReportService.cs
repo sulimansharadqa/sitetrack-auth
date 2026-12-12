@@ -1,5 +1,4 @@
-﻿
-using FluentValidation;
+﻿using FluentValidation;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
@@ -52,8 +51,7 @@ namespace SiteTrack.Infra.Service
                 role, "ProjectManager", StringComparison.OrdinalIgnoreCase))
             {
                 var managerId =
-                    await projectMemberRepository.GetProjectManagerIdAsync(
-                        projectId);
+                    await projectMemberRepository.GetProjectManagerIdAsync(projectId);
 
                 if (managerId != currentUserId)
                 {

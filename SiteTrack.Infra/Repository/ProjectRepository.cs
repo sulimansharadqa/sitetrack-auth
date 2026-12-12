@@ -69,10 +69,10 @@ namespace SiteTrack.Infra.Repository
 
             if (sortBy == "progress")
             {
-                query = parameters.SortDesc ? 
+                query = parameters.SortDesc ?
                     query.OrderByDescending(p => p.Tasks.Count == 0 ? 0.0 : (double)p.Tasks.Count(t => t.Status == TaskStatus.Done) / p.Tasks.Count)
                     .ThenByDescending(p => p.Id)
-                    : 
+                    :
                     query.OrderBy(p => p.Tasks.Count == 0 ? 0.0 : (double)p.Tasks.Count(t => t.Status == TaskStatus.Done) / p.Tasks.Count)
                     .ThenBy(p => p.Id);
             }
@@ -87,12 +87,12 @@ namespace SiteTrack.Infra.Repository
 
             // 6. Server-Side Pagination
             int page = parameters.Page < 1 ? 1 : parameters.Page;
-            int pageSize = parameters.PageSize < 1 ? 
-                10 
+            int pageSize = parameters.PageSize < 1 ?
+                10
                 :
                 (parameters.PageSize > 100 ?
-                    100 
-                    : 
+                    100
+                    :
                     parameters.PageSize);
 
             var pagedProjects = await query
@@ -130,7 +130,8 @@ namespace SiteTrack.Infra.Repository
 
         }
 
-        public async Task<bool> CodeExistsAsync(string code, int? excludeProjectId = null) {
+        public async Task<bool> CodeExistsAsync(string code, int? excludeProjectId = null)
+        {
             var normalizedCode = code.Trim().ToLower();
 
             return await db.Projects.AnyAsync(p => p.Code.ToLower() == normalizedCode && (!excludeProjectId.HasValue || p.Id != excludeProjectId.Value));
@@ -138,7 +139,7 @@ namespace SiteTrack.Infra.Repository
 
         public async Task<bool> IsUserMemberOrManagerAsync(int projectId, int userId)
         {
-            return await db.Projects.AnyAsync(p => 
+            return await db.Projects.AnyAsync(p =>
             p.Id == projectId &&
             (p.ManagerId == userId || p.Members.Any(m => m.UserId == userId)));
         }
@@ -157,7 +158,8 @@ namespace SiteTrack.Infra.Repository
             await db.SaveChangesAsync();
         }
 
-        public async Task<bool> DeleteAsync(int id) {
+        public async Task<bool> DeleteAsync(int id)
+        {
             var project = await db.Projects.FindAsync(id);
             if (project is null) return false;
 

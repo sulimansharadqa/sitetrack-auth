@@ -2,9 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace SiteTrack.Infra.Repository
 {

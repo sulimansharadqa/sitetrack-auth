@@ -1,4 +1,3 @@
-
 using FluentValidation;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -6,16 +5,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using SiteTrack.API.Middleware;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
-using SiteTrack.Core.Validators;
 using SiteTrack.Infra.BackgroundJobs;
 using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using SiteTrack.Infra.Storage;
-using sitetrack_02.API.Middleware;
-namespace sitetrack_02.API
+
+namespace SiteTrack.API
 {
     public class Program
     {
@@ -24,7 +23,6 @@ namespace sitetrack_02.API
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddHttpContextAccessor();
-
 
             // Register the authentication service for dependency injection
             builder.Services.AddScoped<IAuthService, AuthService>();
@@ -91,7 +89,6 @@ namespace sitetrack_02.API
             // Register the LocalFileStorageService for dependency injection
             builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 
-
             // Register Problem Details services.
             builder.Services.AddProblemDetails();
 
@@ -102,11 +99,11 @@ namespace sitetrack_02.API
                 {
                     options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
                 });
+            
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
             builder.Services.AddEndpointsApiExplorer(); // Important for minimal APIs + Swagger
-
 
             builder.Services.AddSwaggerGen(options =>
             {
@@ -149,7 +146,6 @@ namespace sitetrack_02.API
                 }
             });
 
-
             builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
             // Configure Hangfire with PostgreSQL storage (FR-24)
@@ -162,7 +158,9 @@ namespace sitetrack_02.API
             builder.Services.AddHangfireServer();
 
             builder.Services.AddScoped<OverdueTasksJob>();
+
             builder.Services.AddScoped<MissingDailyReportJob>();
+
             builder.Services.AddScoped<WeeklySummaryJob>();
 
             // Configure JWT Bearer Authentication
@@ -204,8 +202,10 @@ namespace sitetrack_02.API
 
 
 
-
             var app = builder.Build(); //==================================================
+
+
+
 
             // Apply pending EF Core migrations and trigger UseAsyncSeeding on startup
             using (var scope = app.Services.CreateScope())
@@ -226,11 +226,9 @@ namespace sitetrack_02.API
                 });
             }
 
-
-
             // Handle application exceptions globally.
             app.UseExceptionHandler();
-            
+
             // Enable serving uploaded photos and documents from wwwroot/
             app.UseStaticFiles();
 

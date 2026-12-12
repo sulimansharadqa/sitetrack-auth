@@ -1,7 +1,4 @@
 ﻿using SiteTrack.Core.Enums;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SiteTrack.Core.Entities
 {
@@ -18,14 +15,10 @@ namespace SiteTrack.Core.Entities
         public string? ReopenReason { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? ClosedAt { get; set; }
-
-        
         public int ProjectId { get; set; }
         public Project? Project { get; set; }
-
         public int ReportedById { get; set; }
         public User? ReportedBy { get; set; }
-
         public int? AssignedToId { get; set; }
         public User? AssignedTo { get; set; }
     }

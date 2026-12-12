@@ -4,13 +4,10 @@ using SiteTrack.Core.Entities;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SiteTrack.Infra.Repository
 {
-    public class TaskRepository(AppDbContext db): ITaskRepository
+    public class TaskRepository(AppDbContext db) : ITaskRepository
     {
         // Project tasks with filters for List and Kanban boards
         public async Task<List<ProjectTask>> GetByProjectAsync(int projectId, TaskFilterDto filters)

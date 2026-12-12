@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using SiteTrack.Core.Entities;
@@ -235,49 +234,49 @@ namespace SiteTrack.Infra.Data
                 },
 
                 // Project 2 Members
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj2.Id,
                     UserId = manager2.Id,
                     ProjectRole = "Project Manager",
-                    JoinedAt = now.AddMonths(-5) 
+                    JoinedAt = now.AddMonths(-5)
                 },
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj2.Id,
                     UserId = eng2.Id,
                     ProjectRole = "Site Engineer",
-                    JoinedAt = now.AddMonths(-5) 
+                    JoinedAt = now.AddMonths(-5)
                 },
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj2.Id,
                     UserId = eng3.Id,
                     ProjectRole = "Site Engineer",
-                    JoinedAt = now.AddMonths(-5) 
+                    JoinedAt = now.AddMonths(-5)
                 },
 
                 // Project 3 Members
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj3.Id,
                     UserId = manager1.Id,
                     ProjectRole = "Project Manager",
-                    JoinedAt = now.AddMonths(-1) 
+                    JoinedAt = now.AddMonths(-1)
                 },
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj3.Id,
                     UserId = eng3.Id,
                     ProjectRole = "Site Engineer",
-                    JoinedAt = now.AddMonths(-1) 
+                    JoinedAt = now.AddMonths(-1)
                 },
-                new() 
-                { 
+                new()
+                {
                     ProjectId = proj3.Id,
                     UserId = eng4.Id,
                     ProjectRole = "Site Engineer",
-                    JoinedAt = now.AddMonths(-1) 
+                    JoinedAt = now.AddMonths(-1)
                 }
             };
 

@@ -31,21 +31,16 @@ namespace SiteTrack.Core.Mappings
         {
             return new UserResponseDto
             (
-                Id : user.Id,
-                FullName : user.FullName,
-                Email : user.Email,
-                PhoneNumber : user.PhoneNumber,
-                JobTitle : user.JobTitle,
-                PhotoUrl : user.PhotoUrl,
-                Role : user.Role.Name,
-                IsActive : user.IsActive,
-                CreatedAt : user.CreatedAt
+                Id: user.Id,
+                FullName: user.FullName,
+                Email: user.Email,
+                PhoneNumber: user.PhoneNumber,
+                JobTitle: user.JobTitle,
+                PhotoUrl: user.PhotoUrl,
+                Role: user.Role.Name,
+                IsActive: user.IsActive,
+                CreatedAt: user.CreatedAt
             );
         }
-
-
-
-
-
     }
 }

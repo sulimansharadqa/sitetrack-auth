@@ -1,5 +1,3 @@
-using System.Threading.Tasks;
-
 namespace SiteTrack.Core.Service
 {
     public interface IEmailService

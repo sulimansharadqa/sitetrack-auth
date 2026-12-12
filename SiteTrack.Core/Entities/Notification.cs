@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace SiteTrack.Core.Entities
+﻿namespace SiteTrack.Core.Entities
 {
     public class Notification
     {

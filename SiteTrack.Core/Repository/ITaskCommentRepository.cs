@@ -1,5 +1,4 @@
-﻿
-using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 
 namespace SiteTrack.Core.Repository

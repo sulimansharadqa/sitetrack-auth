@@ -1,10 +1,5 @@
 ﻿using SiteTrack.Core.DTOs;
-using SiteTrack.Core.Entities;
 using SiteTrack.Core.Enums;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using static System.Collections.Specialized.BitVector32;
 
 namespace SiteTrack.Core.Service
 {

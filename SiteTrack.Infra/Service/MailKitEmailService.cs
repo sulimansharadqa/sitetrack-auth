@@ -4,8 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using SiteTrack.Core.Service;
-using System;
-using System.Threading.Tasks;
 
 namespace SiteTrack.Infra.Service
 {

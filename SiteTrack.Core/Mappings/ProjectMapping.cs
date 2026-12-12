@@ -2,9 +2,6 @@
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Enums;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SiteTrack.Core.Mappings
 {
@@ -42,7 +39,7 @@ namespace SiteTrack.Core.Mappings
         }
 
         // Map Project -> ProjectListItemDto (for paginated list & cards)
-        public static ProjectListItemDto ToListItemDto (this Project project)
+        public static ProjectListItemDto ToListItemDto(this Project project)
         {
             var (totalTasks, doneTasks, progressPercent) = CalculateTaskProgress(project.Tasks);
             return new ProjectListItemDto(

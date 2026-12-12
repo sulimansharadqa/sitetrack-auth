@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace SiteTrack.Core.Enums
+﻿namespace SiteTrack.Core.Enums
 {
     /// <summary>Severity level of a site snag/defect.</summary>
     public enum SnagSeverity

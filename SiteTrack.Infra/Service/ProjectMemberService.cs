@@ -1,5 +1,4 @@
-﻿
-using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Repository;
