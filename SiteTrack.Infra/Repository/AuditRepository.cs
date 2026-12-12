@@ -1,6 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
+using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 
@@ -19,6 +21,22 @@ namespace SiteTrack.Infra.Repository
         public async Task<PageResult<AuditLog>> GetAuditLogsAsync(
             AuditLogQueryParameters parameters)
         {
+            DateTime? fromUtc = parameters.FromDate.HasValue
+                ? EnsureUtc(parameters.FromDate.Value)
+                : null;
+
+            DateTime? toUtc = parameters.ToDate.HasValue
+                ? EnsureUtc(parameters.ToDate.Value)
+                : null;
+
+            if (fromUtc.HasValue &&
+                toUtc.HasValue &&
+                fromUtc.Value > toUtc.Value)
+            {
+                throw new BadRequestException(
+                    "FromDate cannot be later than ToDate.");
+            }
+
             var query = context.AuditLogs
                 .AsNoTracking()
                 .Include(a => a.User)
@@ -50,16 +68,26 @@ namespace SiteTrack.Infra.Repository
             }
 
             // Filter by date range.
-            if (parameters.FromDate.HasValue)
+            if (fromUtc.HasValue)
             {
                 query = query.Where(a =>
-                    a.Timestamp >= parameters.FromDate.Value);
+                    a.Timestamp >= fromUtc.Value);
             }
 
-            if (parameters.ToDate.HasValue)
+            if (toUtc.HasValue)
             {
-                query = query.Where(a =>
-                    a.Timestamp <= parameters.ToDate.Value);
+                if (parameters.ToDate!.Value.TimeOfDay == TimeSpan.Zero)
+                {
+                    var nextDayUtc = toUtc.Value.Date.AddDays(1);
+
+                    query = query.Where(a =>
+                        a.Timestamp < nextDayUtc);
+                }
+                else
+                {
+                    query = query.Where(a =>
+                        a.Timestamp <= toUtc.Value);
+                }
             }
 
             // Search across user name and audit log details.
@@ -81,12 +109,11 @@ namespace SiteTrack.Infra.Repository
 
             // Normalize pagination values.
             var page = parameters.Page < 1 ? 1 : parameters.Page;
-
             var pageSize = parameters.PageSize < 1
                 ? 10
-                : Math.Min(parameters.PageSize, 50);
+                : Math.Min(parameters.PageSize, 100);
 
-            var logs = await query
+            var items = await query
                 .OrderByDescending(a => a.Timestamp)
                 .ThenByDescending(a => a.Id)
                 .Skip((page - 1) * pageSize)
@@ -94,10 +121,21 @@ namespace SiteTrack.Infra.Repository
                 .ToListAsync();
 
             return new PageResult<AuditLog>(
-                logs,
+                items,
                 page,
                 pageSize,
                 totalCount);
+        }
+
+        // Converts DateTime to UTC for PostgreSQL compatibility.
+        private static DateTime EnsureUtc(DateTime value)
+        {
+            return value.Kind switch
+            {
+                DateTimeKind.Utc => value,
+                DateTimeKind.Local => value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            };
         }
     }
 }

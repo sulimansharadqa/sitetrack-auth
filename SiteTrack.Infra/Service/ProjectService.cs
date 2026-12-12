@@ -114,6 +114,7 @@ namespace SiteTrack.Infra.Service
                 $"Project '{project.Name}' with code '{project.Code}' was updated.");
         }
 
+
         // PATCH /api/projects/{id}/status: Change status between Planning, Active, OnHold, Completed
         public async Task ChangeStatusAsync(
             int id,
@@ -137,9 +138,19 @@ namespace SiteTrack.Infra.Service
                 throw new BadRequestException("Completed project is read-only.");
             }
 
+            var previousStatus = project.Status;
+
             project.Status = newStatus;
             await projectRepository.UpdateAsync(project);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Project Status Changed",
+                "Project",
+                id,
+                $"Project '{project.Name}' status changed from '{previousStatus}' to '{newStatus}'.");
         }
+
 
         // Delete project (Admin only)
         public async Task DeleteAsync(int id, string currentUserRole)
