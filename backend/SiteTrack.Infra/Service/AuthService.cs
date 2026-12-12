@@ -2,10 +2,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
 
 
 namespace SiteTrack.Infra.Service
@@ -22,21 +25,32 @@ namespace SiteTrack.Infra.Service
         }
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
         {
+
+            // Normalize email before searching.
+            var normalizedEmail = dto.Email?.Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(normalizedEmail) ||
+              string.IsNullOrWhiteSpace(dto.Password))
+            {
+                throw new UnauthorizedException("Invalid email or password.");
+            }
+
+
             var user = await _context.Users
-                 .Include(u => u.Role)
-                 .SingleOrDefaultAsync(u => u.Email == dto.Email);
+                .Include(u => u.Role)
+                .SingleOrDefaultAsync(u => u.Email == normalizedEmail);
             if (user == null)
             {
-                throw new UnauthorizedAccessException("Invalid email or password.");
+                throw new UnauthorizedException("Invalid email or password.");
             }
 
             if (!user.IsActive)
             {
-                throw new UnauthorizedAccessException("Your account is deactivated.");
+                throw new UnauthorizedException("Your account is deactivated.");
             }
             if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
-                throw new UnauthorizedAccessException("Invalid email or password.");
+                throw new UnauthorizedException("Invalid email or password.");
             }
 
             var jwtKey = _configuration["Jwt:Key"];

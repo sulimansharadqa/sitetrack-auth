@@ -19,6 +19,10 @@ namespace SiteTrack.Core.Validators
             RuleFor(x => x.PhoneNumber)
                 .NotEmpty()
                 .MaximumLength(20);
+
+            RuleFor(x => x.JobTitle)
+                .NotEmpty()
+                .MaximumLength(100);
         }
     }
 }

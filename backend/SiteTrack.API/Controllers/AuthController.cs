@@ -27,19 +27,11 @@ namespace SiteTrack.API.Controllers
         public async Task<ActionResult<LoginResponseDto>> Login(
             [FromBody] LoginRequestDto dto)
         {
-            try
-            {
-                var result = await _authService.LoginAsync(dto);
+            var result = await _authService.LoginAsync(dto);
 
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new
-                {
-                    message = ex.Message
-                });
-            }
+            return Ok(result);
         }
+
+
     }
 }

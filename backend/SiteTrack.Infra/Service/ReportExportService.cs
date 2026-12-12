@@ -54,11 +54,15 @@ namespace SiteTrack.Infra.Service
             if (project is null)
                 throw new NotFoundException($"Project with id {projectId} was not found.");
 
-            if (role == "Admin")
+            var isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+            var isManager = string.Equals(role, "Project Manager", StringComparison.OrdinalIgnoreCase)
+                         || string.Equals(role, "ProjectManager", StringComparison.OrdinalIgnoreCase);
+
+            if (isAdmin)
             {
                 // Admin can export any project
             }
-            else if (role == "ProjectManager")
+            else if (isManager)
             {
                 if (project.ManagerId != userId)
                     throw new ForbiddenException("You can only export reports for projects you manage.");
@@ -92,6 +96,8 @@ namespace SiteTrack.Infra.Service
 
             var last7DailyReports = project.DailyReports
                 .OrderByDescending(d => d.ReportDate)
+                .ThenByDescending(d => d.CreatedAt)
+                .ThenByDescending(d => d.Id)
                 .Take(7)
                 .ToList();
 

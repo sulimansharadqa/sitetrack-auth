@@ -1,15 +1,16 @@
-﻿using FluentValidation;
+﻿
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
-using System.Security.Claims;
+using SiteTrack.Core.Service;
+using sitetrack_02.API.Controllers;
 
 namespace SiteTrack.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class UsersController : ControllerBase
+    public class UsersController : BaseController
     {
         private readonly IUserService _userService;
 
@@ -34,32 +35,13 @@ namespace SiteTrack.API.Controllers
         public async Task<ActionResult<UserResponseDto>> CreateUser(
             [FromBody] CreateUserRequestDto dto)
         {
-            try
-            {
-                var result = await _userService.CreateUserAsync(dto);
+            var result = await _userService.CreateUserAsync(dto);
 
-
-                return CreatedAtAction(
-                    nameof(GetUserById),
-                    new { id = result.Id },
-                    result
-                );
-            }
-            catch (ValidationException ex)
-            {
-                return BadRequest(new
-                {
-                    errors = ex.Errors.Select(e => new
-                    {
-                        field = e.PropertyName,
-                        message = e.ErrorMessage
-                    })
-                });
-            }
-            catch (DuplicateEmailException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            return CreatedAtAction(
+                nameof(GetUserById),
+                new { id = result.Id },
+                result
+            );
         }
 
         /// <summary>Lists all staff accounts.</summary>
@@ -90,7 +72,7 @@ namespace SiteTrack.API.Controllers
 
             if (user == null)
             {
-                return NotFound(new { message = "User not found." });
+                throw new NotFoundException("User not found.");
             }
 
             return Ok(user);
@@ -123,39 +105,18 @@ namespace SiteTrack.API.Controllers
         public async Task<ActionResult<UserResponseDto>> UpdateMyProfile(
             [FromBody] UpdateUserRequestDto dto)
         {
-            try
+            var userId = GetCurrentUserId();
+
+            var updatedUser = await _userService.UpdateMyProfileAsync(
+                userId,
+                dto);
+
+            if (updatedUser == null)
             {
-                var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-                if (!int.TryParse(userIdValue, out var userId))
-                {
-                    return Unauthorized();
-                }
-
-                var updatedUser = await _userService.UpdateMyProfileAsync(userId, dto);
-
-                if (updatedUser == null)
-                {
-                    return NotFound(new { message = "User not found." });
-                }
-
-                return Ok(updatedUser);
+                throw new NotFoundException("User not found.");
             }
-            catch (ValidationException ex)
-            {
-                return BadRequest(new
-                {
-                    errors = ex.Errors.Select(e => new
-                    {
-                        field = e.PropertyName,
-                        message = e.ErrorMessage
-                    })
-                });
-            }
-            catch (DuplicateEmailException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+
+            return Ok(updatedUser);
         }
 
         // Allows only Admins to change a user's role.
@@ -177,19 +138,18 @@ namespace SiteTrack.API.Controllers
             [FromBody] ChangeUserRoleRequestDto dto)
         {
             // Call the service to change the user's role.
-            var updatedUser = await _userService.ChangeUserRoleAsync(
-                id,
-                dto.RoleId);
+            var updatedUser = await _userService.ChangeUserRoleAsync( id, dto.RoleId, GetCurrentUserId());
 
             // Return 404 if the user does not exist.
             if (updatedUser == null)
             {
-                return NotFound(new { message = "User not found." });
+                throw new NotFoundException("User not found.");
             }
 
             // Return the updated user.
             return Ok(updatedUser);
         }
+
 
 
         // Allows only Admins to activate or deactivate a user.
@@ -206,18 +166,17 @@ namespace SiteTrack.API.Controllers
             int id,
             [FromBody] UpdateUserStatusRequestDto dto)
         {
-            // Update the user's active status through the service.
+            var performedByUserId = GetCurrentUserId();
+
             var result = await _userService.SetUserActiveStatusAsync(
                 id,
-                dto.IsActive);
-
-            // Return 404 if the user does not exist.
+                dto.IsActive,
+                performedByUserId);
             if (!result)
             {
-                return NotFound(new { message = "User not found." });
+                throw new NotFoundException("User not found.");
             }
 
-            // Return success message.
             return Ok(new
             {
                 message = dto.IsActive
@@ -239,20 +198,12 @@ namespace SiteTrack.API.Controllers
             IFormFile photo)
         {
             // Get the authenticated user's ID from the JWT.
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                return Unauthorized();
-            }
+            var userId = GetCurrentUserId();
 
             // Check whether a photo was uploaded.
             if (photo == null || photo.Length == 0)
             {
-                return BadRequest(new
-                {
-                    message = "Please select an image."
-                });
+                throw new BadRequestException("Please select an image.");
             }
 
             // Upload the photo through the user service.
@@ -267,7 +218,7 @@ namespace SiteTrack.API.Controllers
             // Return 404 if the user does not exist.
             if (updatedUser == null)
             {
-                return NotFound(new { message = "User not found." });
+                throw new NotFoundException("User not found.");
             }
 
             return Ok(updatedUser);
@@ -286,16 +237,13 @@ namespace SiteTrack.API.Controllers
             [FromBody] ChangePasswordRequestDto dto)
         {
             // Get the authenticated user's ID from the JWT token.
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!int.TryParse(userIdValue, out var userId))
-                return Unauthorized();
-
+            var userId = GetCurrentUserId();
             var result = await _userService.ChangeMyPasswordAsync(userId, dto);
 
             if (!result)
-                return NotFound(new { message = "User not found." });
-
+            {
+                throw new NotFoundException("User not found.");
+            }
             return NoContent();
         }
     }

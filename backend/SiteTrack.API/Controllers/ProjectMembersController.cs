@@ -28,7 +28,7 @@ namespace SiteTrack.API.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [HttpPost]
-        [Authorize(Roles = "Admin,Project Manager")]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
         public async Task<IActionResult> AddMember(
             int projectId,
             [FromBody] AddProjectMemberRequestDto dto)
@@ -56,7 +56,7 @@ namespace SiteTrack.API.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [HttpDelete("{userId}")]
-        [Authorize(Roles = "Admin,Project Manager")]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
         public async Task<IActionResult> RemoveMember(
             int projectId,
             int userId)
