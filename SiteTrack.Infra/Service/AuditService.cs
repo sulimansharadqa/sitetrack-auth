@@ -1,4 +1,5 @@
-﻿using SiteTrack.Core.DTOs;
+﻿
+using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
@@ -16,13 +17,31 @@ namespace SiteTrack.Infra.Service
             int? entityId = null,
             string? details = null)
         {
+            var safeAction = action.Trim();
+
+            if (safeAction.Length > 100)
+                safeAction = safeAction[..100];
+
+            var safeEntityName = entityName.Trim();
+
+            if (safeEntityName.Length > 100)
+                safeEntityName = safeEntityName[..100];
+
+            var trimmedDetails = string.IsNullOrWhiteSpace(details)
+                ? null
+                : details.Trim();
+
+            var safeDetails = trimmedDetails is { Length: > 2000 }
+                ? trimmedDetails[..2000]
+                : trimmedDetails;
+
             var auditLog = new AuditLog
             {
                 UserId = userId,
-                Action = action,
-                EntityName = entityName,
+                Action = safeAction,
+                EntityName = safeEntityName,
                 EntityId = entityId,
-                Details = details,
+                Details = safeDetails,
                 Timestamp = DateTime.UtcNow
             };
 

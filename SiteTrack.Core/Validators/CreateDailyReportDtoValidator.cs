@@ -20,6 +20,20 @@ namespace SiteTrack.Core.Validators
 
         public CreateDailyReportDtoValidator()
         {
+            RuleFor(x => x.ReportDate)
+                .Must(date => date != default)
+                .WithMessage("Report date is required.")
+                .Must(date => date <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+                .WithMessage("Report date cannot be in the far future.");
+
+            RuleFor(x => x.Weather)
+                .NotEmpty()
+                .WithMessage("Weather is required.")
+                .Must(w => !string.IsNullOrWhiteSpace(w))
+                .WithMessage("Weather cannot contain only whitespace.")
+                .Must(w => w != null && w.Trim().Length <= 50)
+                .WithMessage("Weather cannot exceed 50 characters.");
+
             RuleFor(x => x.WorkDone)
                 .NotEmpty()
                 .WithMessage("Work done description is required.")

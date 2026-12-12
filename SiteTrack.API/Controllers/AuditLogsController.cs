@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Service;
@@ -6,7 +7,7 @@ using SiteTrack.Core.Service;
 namespace sitetrack_02.API.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/audit-logs")]
     [Authorize(Roles = "Admin")]
     public class AuditLogsController(IAuditService auditService) : BaseController
     {
