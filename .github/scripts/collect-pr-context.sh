@@ -779,10 +779,10 @@ append_context_file() {
 
 # Always include key shared infrastructure contracts if present
 for core_file in \
-  "SiteTrack.Core/Exceptions/AppExceptions.cs" \
-  "SiteTrack.API/Middleware/GlobalExceptionHandler.cs" \
-  "SiteTrack.Infra/Storage/LocalFileStorageService.cs" \
-  "SiteTrack.API/Program.cs"; do
+  "backend/SiteTrack.Core/Exceptions/AppExceptions.cs" \
+  "backend/SiteTrack.API/Middleware/GlobalExceptionHandler.cs" \
+  "backend/SiteTrack.Infra/Storage/LocalFileStorageService.cs" \
+  "backend/SiteTrack.API/Program.cs"; do
   append_context_file "$core_file"
 done
 
@@ -813,7 +813,7 @@ if [ "${#STEMS[@]}" -gt 0 ]; then
         break
       fi
     done
-  done < <(git ls-files 'SiteTrack.Core/**' 'SiteTrack.Infra/**' 'SiteTrack.API/**' '*src/app/**' '**/src/app/**' 2>/dev/null || true)
+  done < <(git ls-files 'backend/SiteTrack.Core/**' 'backend/SiteTrack.Infra/**' 'backend/SiteTrack.API/**' '*src/app/**' '**/src/app/**' 2>/dev/null || true)
   shopt -u nocasematch
 fi
 

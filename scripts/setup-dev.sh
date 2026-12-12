@@ -10,18 +10,18 @@ chmod +x .githooks/pre-commit .githooks/pre-push scripts/setup-dev.sh 2>/dev/nul
 
 echo "2. Checking .NET SDK..."
 if ! command -v dotnet >/dev/null 2>&1; then
-  echo "Warning: .NET SDK not found on PATH. Install .NET 10 SDK before building SiteTrack.slnx." >&2
+  echo "Warning: .NET SDK not found on PATH. Install .NET 10 SDK before building backend/SiteTrack.slnx." >&2
 else
   echo "   Found .NET SDK $(dotnet --version)"
   echo "3. Checking local dotnet user-secrets for SiteTrack.API..."
-  SECRETS_OUT=$(dotnet user-secrets list --project SiteTrack.API 2>&1 || true)
+  SECRETS_OUT=$(dotnet user-secrets list --project backend/SiteTrack.API 2>&1 || true)
   if [ -n "$SECRETS_OUT" ] && ! printf '%s' "$SECRETS_OUT" | grep -qi "No secrets configured"; then
     echo "   User secrets already configured for SiteTrack.API."
   else
     echo "   No user secrets configured yet. Configure locally without modifying tracked files:"
-    echo '   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=sitetrack;Username=postgres;Password=YOUR_PASSWORD" --project SiteTrack.API'
-    echo '   dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_AT_LEAST_32_CHARS_RANDOM_SECRET" --project SiteTrack.API'
-    echo '   dotnet user-secrets set "SeedUsers:DefaultPassword" "REPLACE_WITH_DEV_SEED_PASSWORD" --project SiteTrack.API'
+    echo '   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=sitetrack;Username=postgres;Password=YOUR_PASSWORD" --project backend/SiteTrack.API'
+    echo '   dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_AT_LEAST_32_CHARS_RANDOM_SECRET" --project backend/SiteTrack.API'
+    echo '   dotnet user-secrets set "SeedUsers:DefaultPassword" "REPLACE_WITH_DEV_SEED_PASSWORD" --project backend/SiteTrack.API'
   fi
 fi
 

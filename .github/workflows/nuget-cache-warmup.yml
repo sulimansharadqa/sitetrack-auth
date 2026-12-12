@@ -47,8 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "SiteTrack.slnx" ]; then
-            TARGET="SiteTrack.slnx"
+          if [ -f "backend/SiteTrack.slnx" ]; then
+            TARGET="backend/SiteTrack.slnx"
           else
             TARGET=$(find . -maxdepth 2 \( -name "*.slnx" -o -name "*.sln" \) | head -n 1 || true)
           fi
