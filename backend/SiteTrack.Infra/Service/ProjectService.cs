@@ -120,6 +120,9 @@ namespace SiteTrack.Infra.Service
             int currentUserId,
             string currentUserRole)
         {
+            if (!Enum.IsDefined(newStatus))
+                throw new BadRequestException("Invalid project status.");
+
             var project = await projectRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Project with ID {id} was not found.");
 
