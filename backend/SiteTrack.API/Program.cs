@@ -13,6 +13,7 @@ using SiteTrack.Infra.Data;
 using SiteTrack.Infra.Repository;
 using SiteTrack.Infra.Service;
 using SiteTrack.Infra.Storage;
+using System.Security.Claims;
 
 namespace SiteTrack.API
 {
@@ -170,6 +171,7 @@ namespace SiteTrack.API
             builder.Services.AddScoped<WeeklySummaryJob>();
 
             // Configure JWT Bearer Authentication
+
             builder.Services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
@@ -190,7 +192,29 @@ namespace SiteTrack.API
                         ValidateLifetime = true,
                         ClockSkew = TimeSpan.Zero
                     };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnTokenValidated = async context =>
+                        {
+                            var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                            var role = context.Principal?.FindFirstValue(ClaimTypes.Role);
+
+                            var db = context.HttpContext.RequestServices
+                                .GetRequiredService<AppDbContext>();
+
+                            if (!int.TryParse(id, out var userId) ||
+                                !await db.Users.AnyAsync(u =>
+                                    u.Id == userId &&
+                                    u.IsActive &&
+                                    u.Role.Name == role))
+                            {
+                                context.Fail("The account is deactivated or its role changed.");
+                            }
+                        }
+                    };
                 });
+
 
 
             var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
