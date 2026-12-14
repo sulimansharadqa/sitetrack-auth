@@ -57,6 +57,10 @@ namespace SiteTrack.Infra.Service
             {
                 throw new BadRequestException("Invalid file name.");
             }
+            if (originalFileName.Length > 255)
+            {
+                throw new BadRequestException("The file name cannot exceed 255 characters.");
+            }
 
             // 5. Query maxVersion for (ProjectId, Name) (case-insensitive)
             // If none exists, Version = 1; if exists, Version = maxVersion + 1
