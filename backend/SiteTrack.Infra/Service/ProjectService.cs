@@ -67,12 +67,12 @@ namespace SiteTrack.Infra.Service
                 managerId = chosenId;
             }
 
-            var project = dto.ToEntity(currentUserId);
+            var project = dto.ToEntity(managerId);
 
-            // Auto-add creator Project Manager to ProjectMembers on creation
+            // Auto-add the project's manager to ProjectMembers on creation
             project.Members.Add(new ProjectMember
             {
-                UserId = currentUserId,
+                UserId = managerId,
                 ProjectRole = "Project Manager",
                 JoinedAt = DateTime.UtcNow
             });
