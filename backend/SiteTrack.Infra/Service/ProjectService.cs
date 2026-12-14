@@ -15,7 +15,8 @@ namespace SiteTrack.Infra.Service
         IValidator<CreateProjectDto> createValidator,
         IValidator<UpdateProjectDto> updateValidator,
         IAuditService auditService,
-        IFileStorageService fileStorageService) : IProjectService
+        IFileStorageService fileStorageService,
+        IUserRepository userRepository) : IProjectService
     {
         private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
         private const long MaxPhotoBytes = 2 * 1024 * 1024; // 2 MB
@@ -45,7 +46,8 @@ namespace SiteTrack.Infra.Service
         // Validates DTO, checks Code uniqueness, and auto-adds creator PM to ProjectMembers
         public async Task<ProjectDetailDto> CreateAsync(
             CreateProjectDto dto,
-            int currentUserId)
+            int currentUserId,
+            string currentUserRole)
         {
             await createValidator.ValidateAndThrowAsync(dto);
 
@@ -53,6 +55,17 @@ namespace SiteTrack.Infra.Service
             var codeExists = await projectRepository.CodeExistsAsync(dto.Code);
             if (codeExists)
                 throw new ConflictException($"A project with code '{dto.Code}' already exists.");
+
+            var managerId = currentUserId;
+
+            if (string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) && dto.ManagerId is int chosenId)
+            {
+                var manager = await userRepository.GetByIdWithRoleAsync(chosenId);
+                if (manager is null || !manager.IsActive || manager.Role.Name != "Project Manager")
+                    throw new BadRequestException("The manager must be an active Project Manager.");
+
+                managerId = chosenId;
+            }
 
             var project = dto.ToEntity(currentUserId);
 
