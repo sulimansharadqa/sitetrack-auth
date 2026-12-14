@@ -70,6 +70,13 @@ namespace SiteTrack.Infra.Service
                     "Project role is required.");
             }
 
+            // Ensure project role does not exceed the database column limit.
+            if (projectRole.Trim().Length > 50)
+            {
+                throw new BadRequestException(
+                    "Project role cannot exceed 50 characters.");
+            }
+
             // Create the project member.
             var projectMember = new ProjectMember
             {
