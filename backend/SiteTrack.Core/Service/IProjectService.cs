@@ -20,7 +20,8 @@ namespace SiteTrack.Core.Service
         // Project creation + unique Code check + auto-add Project Manager to members
         Task<ProjectDetailDto> CreateAsync(
             CreateProjectDto dto,
-            int currentUserId);
+            int currentUserId,
+            string currentUserRole);
 
         // Edit project details + Completed read only guard
         Task UpdateAsync(

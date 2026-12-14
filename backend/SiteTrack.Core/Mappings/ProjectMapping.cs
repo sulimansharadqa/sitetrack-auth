@@ -34,7 +34,8 @@ namespace SiteTrack.Core.Mappings
             project.StartDate = EnsureUtc(dto.StartDate);
             project.PlannedEndDate = EnsureUtc(dto.PlannedEndDate);
             project.Budget = dto.Budget;
-            project.CoverPhotoUrl = dto.CoverPhotoUrl;
+            if (!string.IsNullOrWhiteSpace(dto.CoverPhotoUrl))
+                project.CoverPhotoUrl = dto.CoverPhotoUrl;
             project.Status = dto.Status;
         }
 

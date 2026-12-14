@@ -212,6 +212,8 @@ namespace SiteTrack.Infra.Service
                         throw new ForbiddenException("Only the project manager or an Admin can return this task.");
                     if (string.IsNullOrWhiteSpace(transition.Reason))
                         throw new BadRequestException("A reason is required when returning a task.");
+                    if (transition.Reason.Trim().Length > 1000)
+                        throw new BadRequestException("The reason cannot exceed 1000 characters.");
 
                     task.Status = TaskStatus.InProgress;
                     task.ReturnReason = transition.Reason.Trim();
@@ -227,6 +229,8 @@ namespace SiteTrack.Infra.Service
                         throw new ForbiddenException("Only the assignee, project manager, or an Admin can block this task.");
                     if (string.IsNullOrWhiteSpace(transition.Reason))
                         throw new BadRequestException("A reason is required when blocking a task.");
+                    if (transition.Reason.Trim().Length > 1000)
+                        throw new BadRequestException("The reason cannot exceed 1000 characters.");
 
                     task.Status = TaskStatus.Blocked;
                     task.ReturnReason = transition.Reason.Trim();

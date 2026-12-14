@@ -20,6 +20,12 @@ namespace SiteTrack.API
     {
         public static async Task Main(string[] args)
         {
+
+            // Ensure wwwroot exists before building the web host to serve uploaded files on the first run.
+            Directory.CreateDirectory(
+        Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
+
+
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddHttpContextAccessor();
