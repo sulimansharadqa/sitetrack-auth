@@ -59,8 +59,9 @@ namespace SiteTrack.API.Controllers
             [FromBody] CreateProjectDto dto)
         {
             var currentUserId = GetCurrentUserId();
+            var currentUserRole = GetCurrentUserRole();
 
-            var createdProject = await projectService.CreateAsync(dto, currentUserId);
+            var createdProject = await projectService.CreateAsync(dto, currentUserId, currentUserRole);
             return CreatedAtAction(nameof(GetById), new { id = createdProject.Id }, createdProject);
         }
 
