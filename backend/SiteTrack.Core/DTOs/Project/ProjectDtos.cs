@@ -10,7 +10,8 @@ namespace SiteTrack.Core.DTOs
         DateTime StartDate,
         DateTime PlannedEndDate,
         decimal Budget,
-        string? CoverPhotoUrl
+        string? CoverPhotoUrl,
+        int? ManagerId = null
         );
 
     /// <summary>Payload to update an existing project.</summary>
