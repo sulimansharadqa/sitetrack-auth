@@ -34,9 +34,6 @@ namespace SiteTrack.Core.Validators
             RuleFor(x => x.CoverPhotoUrl)
                 .MaximumLength(500).WithMessage("Cover photo URL cannot exceed 500 characters.")
                 .When(x => !string.IsNullOrWhiteSpace(x.CoverPhotoUrl));
-
-            RuleFor(x => x.Status)
-                .IsInEnum().WithMessage("Invalid project status.");
         }
     }
 }

@@ -71,7 +71,6 @@ namespace SiteTrack.API.Controllers
         /// <remarks>
         /// Allowed roles: **Admin** or owning **Project Manager**. Rejected if project is `Completed` (`400`).
         ///
-        /// Accepted `status` values: `Planning`, `Active`, `OnHold`, `Completed`.
         /// </remarks>
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

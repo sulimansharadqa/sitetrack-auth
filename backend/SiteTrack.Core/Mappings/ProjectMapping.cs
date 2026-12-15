@@ -36,7 +36,6 @@ namespace SiteTrack.Core.Mappings
             project.Budget = dto.Budget;
             if (!string.IsNullOrWhiteSpace(dto.CoverPhotoUrl))
                 project.CoverPhotoUrl = dto.CoverPhotoUrl;
-            project.Status = dto.Status;
         }
 
         // Map Project -> ProjectListItemDto (for paginated list & cards)

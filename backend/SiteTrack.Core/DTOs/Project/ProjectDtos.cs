@@ -22,7 +22,6 @@ namespace SiteTrack.Core.DTOs
     /// <param name="PlannedEndDate">Planned completion date (UTC, &gt;= StartDate).</param>
     /// <param name="Budget">Project budget (&gt;= 0, decimal 18,2).</param>
     /// <param name="CoverPhotoUrl">Optional cover photo URL returned by /api/projects/upload-cover.</param>
-    /// <param name="Status">Accepted values: Planning, Active, OnHold, Completed (Completed makes project read-only).</param>
     public record UpdateProjectDto(
         string Name,
         string ClientName,
@@ -30,8 +29,7 @@ namespace SiteTrack.Core.DTOs
         DateTime StartDate,
         DateTime PlannedEndDate,
         decimal Budget,
-        string? CoverPhotoUrl,
-        ProjectStatus Status
+        string? CoverPhotoUrl
         );
 
     // DTO for the paginated project list & cards
