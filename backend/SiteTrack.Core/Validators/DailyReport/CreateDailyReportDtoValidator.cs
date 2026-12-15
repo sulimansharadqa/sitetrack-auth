@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿
+using FluentValidation;
 using SiteTrack.Core.DTOs;
 
 namespace SiteTrack.Core.Validators
@@ -39,7 +40,14 @@ namespace SiteTrack.Core.Validators
                     !string.IsNullOrWhiteSpace(text) &&
                     text.Trim().Length >= 10)
                 .WithMessage(
-                    "Work done description must be at least 10 characters.");
+                    "Work done description must be at least 10 characters.")
+                .Must(text => text is null || text.Trim().Length <= 4000)
+                .WithMessage(
+                    "Work done description cannot exceed 4000 characters.");
+
+            RuleFor(x => x.Problems)
+                .Must(text => text is null || text.Trim().Length <= 2000)
+                .WithMessage("Problems cannot exceed 2000 characters.");
 
             RuleFor(x => x.WorkersCount)
                 .GreaterThanOrEqualTo(1)
