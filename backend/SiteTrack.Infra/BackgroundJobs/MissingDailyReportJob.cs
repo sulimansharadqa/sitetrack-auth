@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
@@ -19,7 +20,7 @@ public sealed class MissingDailyReportJob(
 {
     public async Task ExecuteAsync()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = SiteTime.Today();
 
         var engineerMemberships = await dbContext.ProjectMembers
             .AsNoTracking()
