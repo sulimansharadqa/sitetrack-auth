@@ -41,6 +41,20 @@ namespace SiteTrack.Core.Mappings
                 IsActive: user.IsActive,
                 CreatedAt: user.CreatedAt
             );
+
         }
+
+        public static UserLookupDto ToLookupDto(User user)
+        {
+            return new UserLookupDto(
+                user.Id,
+                user.FullName,
+                user.Email,
+                user.JobTitle,
+                user.Role.Name,
+                user.PhotoUrl);
+        }
+
+
     }
 }

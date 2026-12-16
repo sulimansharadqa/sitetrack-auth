@@ -6,9 +6,13 @@ public interface IUserService
 
     Task<List<UserResponseDto>> GetAllUsersAsync();
 
+    Task<List<RoleResponseDto>> GetRolesAsync();
+
     Task<UserResponseDto?> GetUserByIdAsync(int userId);
 
     Task<List<UserResponseDto>> SearchUsersAsync(string searchTerm);
+
+    Task<List<UserLookupDto>> LookupAsync(string? search, string? role);
 
     Task<UserResponseDto?> UpdateMyProfileAsync(
     int userId,
