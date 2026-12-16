@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SiteTrack.API.Middleware;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.BackgroundJobs;
@@ -280,18 +281,23 @@ namespace SiteTrack.API
 
             // Register Hangfire recurring jobs (FR-24)
             var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>();
+            // Run the jobs at site (Amman) local time, not UTC
+            var siteTimeOptions = new RecurringJobOptions { TimeZone = SiteTime.Zone };
             recurringJobManager.AddOrUpdate<OverdueTasksJob>(
                 "overdue-tasks-job",
                 job => job.ExecuteAsync(),
-                Cron.Daily(8));
+                Cron.Daily(8),
+                siteTimeOptions);
             recurringJobManager.AddOrUpdate<MissingDailyReportJob>(
                 "missing-daily-report-job",
                 job => job.ExecuteAsync(),
-                Cron.Daily(18));
+                Cron.Daily(18),
+                siteTimeOptions);
             recurringJobManager.AddOrUpdate<WeeklySummaryJob>(
                 "weekly-summary-job",
                 job => job.ExecuteAsync(),
-                Cron.Weekly(DayOfWeek.Sunday, 7));
+                Cron.Weekly(DayOfWeek.Sunday, 7),
+                siteTimeOptions);
 
             app.MapControllers();
 
