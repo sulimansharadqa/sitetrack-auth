@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
+using SiteTrack.Core.Enums;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
 
@@ -32,6 +33,19 @@ namespace SiteTrack.Infra.Repository
             return await query
                 .OrderByDescending(s => s.CreatedAt)
                 .ThenByDescending(s => s.Id)
+                .ToListAsync();
+        }
+
+        public async Task<List<Snag>> GetAssignedToAsync(int userId)
+        {
+            return await db.Snags
+                .AsNoTracking()
+                .Include(s => s.Project)
+                .Include(s => s.ReportedBy)
+                .Include(s => s.AssignedTo)
+                .Where(s => s.AssignedToId == userId && s.Status == SnagStatus.Assigned)
+                .OrderBy(s => s.DueDate)
+                .ThenBy(s => s.Id)
                 .ToListAsync();
         }
 

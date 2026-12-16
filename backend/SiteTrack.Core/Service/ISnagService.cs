@@ -11,6 +11,9 @@ namespace SiteTrack.Core.Service
             int currentUserId,
             string currentUserRole);
 
+        // Snags assigned to the signed-in user across all projects
+        Task<List<SnagResponseDto>> GetMyAsync(int currentUserId);
+
         // Retrieves a single snag by id (Members and Admin)
         Task<SnagResponseDto> GetByIdAsync(
             int id,

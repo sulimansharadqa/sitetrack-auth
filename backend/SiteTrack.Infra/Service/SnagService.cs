@@ -38,6 +38,13 @@ namespace SiteTrack.Infra.Service
             return snags.Select(s => s.ToResponseDto()).ToList();
         }
 
+        // GET /api/snags/my
+        public async Task<List<SnagResponseDto>> GetMyAsync(int currentUserId)
+        {
+            var snags = await snagRepository.GetAssignedToAsync(currentUserId);
+            return snags.Select(s => s.ToResponseDto()).ToList();
+        }
+
         // GET /api/snags/{id}
         public async Task<SnagResponseDto> GetByIdAsync(
             int id,
