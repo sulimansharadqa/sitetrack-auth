@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
@@ -136,6 +137,44 @@ namespace SiteTrack.Infra.Service
 
                 throw;
             }
+        }
+
+        public async Task<List<TodayReportStatusDto>> GetMyTodayAsync(
+    int currentUserId,
+    string currentUserRole)
+        {
+            // Normalize the role name.
+            var role = currentUserRole.Trim()
+                .Replace(" ", "")
+                .Replace("_", "");
+
+            var isManager = string.Equals(
+                role, "ProjectManager", StringComparison.OrdinalIgnoreCase);
+
+            var isEngineer = string.Equals(
+                role, "SiteEngineer", StringComparison.OrdinalIgnoreCase);
+
+            // Admin and other roles cannot submit daily reports.
+            if (!isManager && !isEngineer)
+            {
+                return [];
+            }
+
+            var projects = await dailyReportRepository.GetReportingProjectsAsync(
+                currentUserId, isManager);
+
+            var reportIds = await dailyReportRepository.GetReportIdsByProjectAsync(
+                currentUserId, SiteTime.Today());
+
+            return projects
+                .Select(p => new TodayReportStatusDto(
+                    p.Id,
+                    p.Name,
+                    reportIds.ContainsKey(p.Id),
+                    reportIds.TryGetValue(p.Id, out var reportId)
+                        ? (int?)reportId
+                        : null))
+                .ToList();
         }
 
         // Gets all daily reports for a project ordered newest first.
