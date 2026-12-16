@@ -29,6 +29,17 @@ namespace SiteTrack.API.Controllers
             return Ok(snags);
         }
 
+        // GET /api/snags/my (any signed-in user; returns only their own assigned snags)
+        /// <summary>Gets the snags assigned to the authenticated user across all projects, sorted by due date.</summary>
+        [ProducesResponseType(typeof(List<SnagResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [HttpGet("my")]
+        public async Task<ActionResult<List<SnagResponseDto>>> GetMySnags()
+        {
+            var snags = await snagService.GetMyAsync(GetCurrentUserId());
+            return Ok(snags);
+        }
+
         // 2. POST /api/projects/{projectId:int}/snags (Any project member & Admin — FR-18)
         /// <summary>Logs a new snag in Open status with a required photo (&lt;= 2 MB).</summary>
         [ProducesResponseType(typeof(SnagResponseDto), StatusCodes.Status201Created)]
