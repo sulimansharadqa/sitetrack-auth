@@ -1130,7 +1130,7 @@ namespace SiteTrack.Infra.Data
             UserId = targetEngineer.Id,
             Title = "New Task Assigned",
             Message = "You have been assigned to 'Pour Foundation Concrete - North Wing'.",
-            Link = "/my-tasks",
+            Link = "/tasks/my",
             IsRead = false,
             CreatedAt = now.AddHours(-5)
         },
@@ -1157,7 +1157,7 @@ namespace SiteTrack.Infra.Data
             UserId = targetEngineer.Id,
             Title = "Task Returned for Revision",
             Message = "Manager returned 'Steel Rebar Inspection': Please attach updated test certificate.",
-            Link = "/my-tasks",
+            Link = "/tasks/my",
             IsRead = true,
             CreatedAt = now.AddDays(-1)
         },
