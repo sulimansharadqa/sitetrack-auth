@@ -280,26 +280,18 @@ namespace SiteTrack.API
 
             // Register Hangfire recurring jobs (FR-24)
             var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>();
-            var jobOptions = new RecurringJobOptions
-            {
-                TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman")
-            };
-
             recurringJobManager.AddOrUpdate<OverdueTasksJob>(
                 "overdue-tasks-job",
                 job => job.ExecuteAsync(),
-                Cron.Daily(8),
-                jobOptions);
+                Cron.Daily(8));
             recurringJobManager.AddOrUpdate<MissingDailyReportJob>(
                 "missing-daily-report-job",
                 job => job.ExecuteAsync(),
-                Cron.Daily(18),
-                jobOptions);
+                Cron.Daily(18));
             recurringJobManager.AddOrUpdate<WeeklySummaryJob>(
                 "weekly-summary-job",
                 job => job.ExecuteAsync(),
-                Cron.Weekly(DayOfWeek.Sunday, 7),
-                jobOptions);
+                Cron.Weekly(DayOfWeek.Sunday, 7));
 
             app.MapControllers();
 
