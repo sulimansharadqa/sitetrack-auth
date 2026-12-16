@@ -31,6 +31,19 @@ namespace SiteTrack.Infra.Repository
                 .AnyAsync(r => r.Id == roleId);
         }
 
+
+
+        // Returns all roles ordered by id (used by the role picker).
+        public async Task<List<Role>> GetRolesAsync()
+        {
+            return await _context.Roles
+                .AsNoTracking()
+                .OrderBy(r => r.Id)
+                .ToListAsync();
+        }
+
+
+
         // Adds a new user entity to the Entity Framework Change Tracker.
         // The changes are not persisted until SaveChangesAsync is called.
         public async Task AddAsync(User user)
@@ -72,6 +85,33 @@ namespace SiteTrack.Infra.Repository
                 .OrderBy(u => u.FullName)
                 .ToListAsync();
         }
+
+
+        public async Task<List<User>> LookupActiveAsync(string? search, string? roleName)
+        {
+            var query = _context.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .Where(u => u.IsActive);
+
+            if (!string.IsNullOrWhiteSpace(roleName))
+            {
+                query = query.Where(u => u.Role.Name == roleName);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(u =>
+                    EF.Functions.ILike(u.FullName, $"%{search}%") ||
+                    EF.Functions.ILike(u.Email, $"%{search}%"));
+            }
+
+            return await query
+                .OrderBy(u => u.FullName)
+                .Take(50)
+                .ToListAsync();
+        }
+
 
 
         // Checks whether the email is already used by another user.

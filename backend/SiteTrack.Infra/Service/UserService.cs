@@ -75,6 +75,17 @@ namespace SiteTrack.Infra.Service
                 .ToList();
         }
 
+        public async Task<List<RoleResponseDto>> GetRolesAsync()
+        {
+            var roles = await userRepository.GetRolesAsync();
+
+            return roles
+                .Select(r => new RoleResponseDto(r.Id, r.Name))
+                .ToList();
+        }
+
+
+
         public async Task<UserResponseDto?> GetUserByIdAsync(int userId)
         {
             var user = await userRepository.GetByIdWithRoleAsync(userId);
@@ -86,6 +97,8 @@ namespace SiteTrack.Infra.Service
 
             return UserMapping.ToResponseDto(user);
         }
+
+
 
         public async Task<List<UserResponseDto>> SearchUsersAsync(string searchTerm)
         {
@@ -100,6 +113,20 @@ namespace SiteTrack.Infra.Service
                 .Select(u => UserMapping.ToResponseDto(u))
                 .ToList();
         }
+
+
+        public async Task<List<UserLookupDto>> LookupAsync(string? search, string? role)
+        {
+            var users = await userRepository.LookupActiveAsync(
+                search?.Trim(),
+                role?.Trim());
+
+            return users
+                .Select(UserMapping.ToLookupDto)
+                .ToList();
+        }
+
+
 
         public async Task<UserResponseDto?> UpdateMyProfileAsync(
             int userId,

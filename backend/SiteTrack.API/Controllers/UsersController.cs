@@ -58,6 +58,27 @@ namespace SiteTrack.API.Controllers
             return Ok(users);
         }
 
+
+        /// <summary>Gets the authenticated user's own profile.</summary>
+        /// <remarks>Allowed roles: Any authenticated user.</remarks>
+        [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<ActionResult<UserResponseDto>> GetMyProfile()
+        {
+            var user = await _userService.GetUserByIdAsync(GetCurrentUserId());
+
+            if (user == null)
+            {
+                throw new NotFoundException("User not found.");
+            }
+
+            return Ok(user);
+        }
+
+
         /// <summary>Gets a single user by ID.</summary>
         /// <remarks>Allowed roles: **Admin** only.</remarks>
         [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
@@ -92,6 +113,37 @@ namespace SiteTrack.API.Controllers
 
             return Ok(users);
         }
+
+
+        /// <summary>Finds active users for member and manager pickers.</summary>
+        /// <remarks>
+        /// Allowed roles: Admin and Project Manager.
+        /// Optional search (name or email) and role filter.
+        /// Returns at most 50 active users.
+        /// </remarks>
+        [ProducesResponseType(typeof(List<UserLookupDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
+        [HttpGet("lookup")]
+        public async Task<ActionResult<List<UserLookupDto>>> LookupUsers(
+            [FromQuery] string? search,
+            [FromQuery] string? role)
+        {
+            var users = await _userService.LookupAsync(search, role);
+
+            return Ok(users);
+        }
+
+
+
+
+
+
+
+
+
+
 
         /// <summary>Updates the authenticated user's own profile.</summary>
         /// <remarks>Allowed roles: **Any authenticated user** (derives user ID from JWT).</remarks>

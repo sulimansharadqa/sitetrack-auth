@@ -42,4 +42,19 @@
         bool IsActive,
         DateTime CreatedAt
     );
+
+    /// <summary>
+    /// Short user info for member and manager pickers (active users only).
+    /// </summary>
+    public record UserLookupDto(
+        int Id,
+        string FullName,
+        string Email,
+        string JobTitle,
+        string Role,
+        string? PhotoUrl
+    );
+
+
+
 }
