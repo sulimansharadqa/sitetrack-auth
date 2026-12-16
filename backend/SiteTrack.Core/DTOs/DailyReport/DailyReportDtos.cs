@@ -35,4 +35,12 @@ namespace SiteTrack.Core.DTOs
         List<string> PhotoUrls,
         DateTime CreatedAt
     );
+
+    // Indicates whether the user has submitted today's report for a project.
+    public record TodayReportStatusDto(
+        int ProjectId,
+        string ProjectName,
+        bool Submitted,
+        int? ReportId
+    );
 }

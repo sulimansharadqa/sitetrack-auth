@@ -11,6 +11,11 @@ namespace SiteTrack.Core.Service
             int currentUserId,
             string currentUserRole);
 
+        // Which of my projects still need today's report (Site Engineer, Project Manager).
+        Task<List<TodayReportStatusDto>> GetMyTodayAsync(
+            int currentUserId,
+            string currentUserRole);
+
         Task<List<DailyReportResponseDto>> GetProjectTimelineAsync(
             int projectId,
             int currentUserId,

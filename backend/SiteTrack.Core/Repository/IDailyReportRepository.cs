@@ -11,6 +11,17 @@ namespace SiteTrack.Core.Repository
             int authorId,
             DateOnly reportDate);
 
+        // Active projects where this user may submit daily reports.
+        // Project Manager: projects they manage. Otherwise: projects they are a member of.
+        Task<List<Project>> GetReportingProjectsAsync(
+            int userId,
+            bool isManager);
+
+        // Reports this author wrote on the given date, as projectId -> reportId.
+        Task<Dictionary<int, int>> GetReportIdsByProjectAsync(
+            int authorId,
+            DateOnly reportDate);
+
         // Get project reports ordered newest first.
         Task<List<DailyReport>> GetProjectTimelineAsync(
             int projectId);

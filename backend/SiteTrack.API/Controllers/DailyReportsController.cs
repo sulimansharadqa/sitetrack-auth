@@ -60,6 +60,25 @@ namespace SiteTrack.API.Controllers
             return Ok(reports);
         }
 
+        // Gets which of my active projects already have today's report.
+        /// <summary>
+        /// Lists my active projects with whether today's report (Amman date) is already submitted.
+        /// </summary>
+        /// <remarks>
+        /// Site Engineers: member projects. Project Managers: managed projects. Admin: empty list.
+        /// </remarks>
+        [ProducesResponseType(typeof(List<TodayReportStatusDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [HttpGet("daily-reports/my/today")]
+        public async Task<ActionResult<List<TodayReportStatusDto>>> GetMyToday()
+        {
+            var status = await dailyReportService.GetMyTodayAsync(
+                GetCurrentUserId(),
+                GetCurrentUserRole());
+
+            return Ok(status);
+        }
+
         // Gets a single daily report by ID.
         /// <summary>Gets a single daily report with full-size photo URLs.</summary>
         [ProducesResponseType(typeof(DailyReportResponseDto), StatusCodes.Status200OK)]
