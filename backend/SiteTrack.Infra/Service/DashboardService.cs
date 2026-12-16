@@ -95,18 +95,22 @@ namespace SiteTrack.Infra.Service
             }
 
             // 2. Open Snags by Severity per Project (Status != Closed)
-            var openSnagsBySeverity = await snagsQuery
+            var severityRows = await snagsQuery
                 .Where(s => s.Status != SnagStatus.Closed && s.Project != null)
-                .GroupBy(s => new { s.ProjectId, ProjectName = s.Project!.Name })
+                .GroupBy(s => new { s.ProjectId, ProjectName = s.Project!.Name, s.Severity })
+                .Select(g => new { g.Key.ProjectId, g.Key.ProjectName, g.Key.Severity, Count = g.Count() })
+                .ToListAsync();
+
+            var openSnagsBySeverity = severityRows
+                .GroupBy(r => new { r.ProjectId, r.ProjectName })
                 .Select(g => new ProjectSnagsBySeverityDto(
                     g.Key.ProjectId,
                     g.Key.ProjectName,
-                    g.Count(s => s.Severity == SnagSeverity.Minor),
-                    g.Count(s => s.Severity == SnagSeverity.Major),
-                    g.Count(s => s.Severity == SnagSeverity.Critical)
-                ))
+                    g.Where(r => r.Severity == SnagSeverity.Minor).Sum(r => r.Count),
+                    g.Where(r => r.Severity == SnagSeverity.Major).Sum(r => r.Count),
+                    g.Where(r => r.Severity == SnagSeverity.Critical).Sum(r => r.Count)))
                 .OrderBy(p => p.ProjectName)
-                .ToListAsync();
+                .ToList();
 
             return new DashboardChartsDto(weeklyVelocity, openSnagsBySeverity);
         }
