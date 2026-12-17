@@ -181,6 +181,12 @@ namespace SiteTrack.Infra.Service
                 throw new ValidationException(validationResult.Errors);
             }
 
+            // Prevent Admin from changing their own role.
+            if (userId == performedByUserId)
+            {
+                throw new BadRequestException("You cannot change your own role.");
+            }
+
             var user = await userRepository.GetByIdWithRoleAsync(userId);
 
             if (user == null)
