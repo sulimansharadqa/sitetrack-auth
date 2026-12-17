@@ -291,18 +291,19 @@ When running with `ASPNETCORE_ENVIRONMENT=Development`:
 ### Controller Route Overview
 
 <details>
-<summary><strong>Click to expand all 14 API Controllers & Route Groups</strong></summary>
+<summary><strong>Click to expand all 15 API Controllers & Route Groups</strong></summary>
 
 | Controller | Base Route | Key Capabilities |
 | --- | --- | --- |
 | `AuthController` | `/api/auth` | `POST /login` (`[AllowAnonymous]`) |
 | `UsersController` | `/api/users` | Admin user CRUD, search, role change, status toggle; `me/profile`, `me/profile/photo`, `me/change-password` |
+| `RolesController` | `/api/roles` | Admin-only `GET` list of roles with their ids |
 | `ProjectsController` | `/api/projects` | Paginated/filtered/sorted project list, detail, create, update, `PATCH /{id}/status`, `POST /upload-cover`, delete |
 | `ProjectMembersController` | `/api/projects/{projectId}/members` | List, add, and remove project members |
 | `TasksController` | `/api/tasks` & `/api/projects/{projectId}/tasks` | Task CRUD, `GET /api/tasks/my`, `POST /{id}/transition` (+ `/start`, `/review`, `/approve`, `/return`, `/block`, `/unblock`) |
 | `TaskCommentsController` | `/api` | `GET`/`POST /tasks/{taskId}/comments`, `PATCH`/`DELETE /comments/{commentId}`, `GET /admin/task-comments` |
-| `DailyReportsController` | `/api` | `POST`/`GET /projects/{projectId}/daily-reports`, `GET /projects/{projectId}/daily-reports/{reportId}` |
-| `SnagsController` | `/api/snags` & `/api/projects/{projectId}/snags` | List/log snags, `GET /{id}`, `POST /{id}/assign`, `/mark-fixed`, `/verify`, `/reopen` |
+| `DailyReportsController` | `/api` | `POST`/`GET /projects/{projectId}/daily-reports`, `GET /projects/{projectId}/daily-reports/{reportId}`, `GET /daily-reports/my/today` |
+| `SnagsController` | `/api/snags` & `/api/projects/{projectId}/snags` | List/log snags, `GET /my`, `GET /{id}`, `POST /{id}/assign`, `/mark-fixed`, `/verify`, `/reopen` |
 | `ProjectDocumentsController` | `/api/projects/{projectId}/documents` | List versioned documents, upload new document or new version |
 | `NotificationsController` | `/api/notifications` | List notifications, `GET /unread-count`, `PATCH /{id}/read`, `PATCH /read-all` |
 | `DashboardController` | `/api/dashboard` | Role-scoped `GET /kpis` and `GET /charts` |
@@ -326,7 +327,7 @@ flowchart TB
     end
 
     subgraph API["SiteTrack.API (Presentation & Host)"]
-        Controllers["14 Thin Controllers\n(Primary Constructors + BaseController)"]
+        Controllers["15 Thin Controllers\n(Primary Constructors + BaseController)"]
         Middleware["GlobalExceptionHandler\n(RFC-7807 ProblemDetails)"]
         AuthZ["JWT Bearer Auth + CORS\n+ HangfireAdminAuthorizationFilter"]
         Swagger["Swashbuckle OpenAPI\n(XML Docs + JWT Bearer)"]
@@ -342,7 +343,7 @@ flowchart TB
     end
 
     subgraph Core["SiteTrack.Core (Domain & Contracts)"]
-        Entities["10 Entities + 5 Enums"]
+        Entities["11 Entities + 5 Enums"]
         DTOs["DTO Records + Static Mappings"]
         Validators["FluentValidation Validators"]
         Abstractions["Repository & Service Interfaces\n+ Domain Exceptions"]
@@ -396,7 +397,7 @@ sitetrack-02/
 │   │   ├── Service/                        # Service implementations, MailKit, QuestPDF, ClosedXML
 │   │   └── Storage/                        # LocalFileStorageService (2 MB limit, extension allowlist)
 │   └── SiteTrack.API/                      # ASP.NET Core Web API host
-│       ├── Controllers/                    # 14 API controllers
+│       ├── Controllers/                    # 15 API controllers
 │       ├── Middleware/                     # GlobalExceptionHandler, HangfireAdminAuthorizationFilter
 │       ├── Properties/launchSettings.json  # http (5101) & https (7234) profiles
 │       ├── Program.cs                      # DI, JWT, Swagger, Hangfire, CORS, Startup MigrateAsync
