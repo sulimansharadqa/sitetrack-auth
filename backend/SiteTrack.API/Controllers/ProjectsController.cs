@@ -125,7 +125,25 @@ namespace SiteTrack.API.Controllers
             return Ok(new { coverPhotoUrl });
         }
 
-        // 7. DELETE /api/projects/{id:int} (Admin only)
+        // 7. DELETE /api/projects/{id:int}/cover (Remove project cover photo)
+        /// <summary>Removes a project's cover photo.</summary>
+        /// <remarks>Allowed roles: **Admin** or owning **Project Manager**. Rejected if project is `Completed` (`400`).</remarks>
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [Authorize(Roles = "Admin,Project Manager,ProjectManager")]
+        [HttpDelete("{id:int}/cover")]
+        public async Task<ActionResult> DeleteCoverPhoto(int id)
+        {
+            var currentUserId = GetCurrentUserId();
+            var currentUserRole = GetCurrentUserRole();
+            await projectService.DeleteCoverPhotoAsync(id, currentUserId, currentUserRole);
+            return NoContent();
+        }
+
+        // 8. DELETE /api/projects/{id:int} (Admin only)
         /// <summary>Deletes a non-completed project.</summary>
         /// <remarks>Allowed roles: **Admin** only.</remarks>
         [ProducesResponseType(StatusCodes.Status204NoContent)]
