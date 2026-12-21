@@ -219,5 +219,40 @@ namespace SiteTrack.Infra.Service
                 length,
                 "projects");
         }
+
+        // DELETE /api/projects/{id}/cover: Remove project cover photo
+        public async Task DeleteCoverPhotoAsync(
+            int id,
+            int currentUserId,
+            string currentUserRole)
+        {
+            var project = await projectRepository.GetByIdAsync(id)
+                ?? throw new NotFoundException($"Project with ID {id} was not found.");
+
+            if (!string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) &&
+                project.ManagerId != currentUserId)
+            {
+                throw new ForbiddenException("Only the project manager or an Admin can remove this project's cover photo.");
+            }
+
+            if (project.Status == ProjectStatus.Completed)
+                throw new BadRequestException("Completed project is read-only.");
+
+            if (string.IsNullOrWhiteSpace(project.CoverPhotoUrl))
+                return;
+
+            var oldCoverUrl = project.CoverPhotoUrl;
+            project.CoverPhotoUrl = null;
+            await projectRepository.UpdateAsync(project);
+
+            fileStorageService.DeleteFile(oldCoverUrl);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Project Cover Removed",
+                "Project",
+                id,
+                $"Cover photo removed for project '{project.Name}'.");
+        }
     }
 }

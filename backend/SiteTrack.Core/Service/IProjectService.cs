@@ -56,5 +56,11 @@ namespace SiteTrack.Core.Service
             Stream stream,
             string fileName,
             long length);
+
+        // Delete project cover photo (Admin or owning Project Manager)
+        Task DeleteCoverPhotoAsync(
+            int id,
+            int currentUserId,
+            string currentUserRole);
     }
 }
