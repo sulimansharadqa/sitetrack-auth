@@ -346,7 +346,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify Frontend Build
+      - name: Verify Frontend Build & Tests
         id: frontend_check
         if: ${{ steps.pr_ctx.outputs.should_run == 'true' && steps.prechecks.outputs.precheck_failed != '1' && steps.dotnet_check.outputs.build_failed != '1' && steps.prechecks.outputs.needs_frontend == 'true' && steps.prechecks.outputs.frontend_dir != '' }}
         env:
@@ -362,11 +362,14 @@ jobs:
               npm ci --no-audit --no-fund
             else
               npm install --no-audit --no-fund
-            fi
+            fi &&
             if jq -e '.scripts.build != null' package.json >/dev/null 2>&1; then
               npm run build
             else
               npx tsc --noEmit
+            fi &&
+            if jq -e '.scripts.test != null' package.json >/dev/null 2>&1 && [ -n "$(find src -name '*.spec.ts' -print -quit)" ]; then
+              npm test -- --watch=false
             fi
           } >> "$RUNNER_TEMP/build.log" 2>&1 || BUILD_FAILED=1
           echo "build_failed=$BUILD_FAILED" >> "$GITHUB_OUTPUT"
@@ -472,7 +475,7 @@ jobs:
           fi
           if [ "${NEEDS_FRONTEND:-false}" = "true" ]; then
             if [ -n "${FRONTEND_DIR:-}" ]; then
-              CI_BUILD_STATUS="${CI_BUILD_STATUS}"$'\n'"FRONTEND BUILD STATUS: PASSED (Frontend build/typecheck succeeded in ${FRONTEND_DIR}.)"
+              CI_BUILD_STATUS="${CI_BUILD_STATUS}"$'\n'"FRONTEND BUILD STATUS: PASSED (Frontend build/typecheck and unit tests succeeded in ${FRONTEND_DIR}.)"
             else
               CI_BUILD_STATUS="${CI_BUILD_STATUS}"$'\n'"FRONTEND BUILD STATUS: SKIPPED (No package.json project exists in repo yet.)"
             fi
