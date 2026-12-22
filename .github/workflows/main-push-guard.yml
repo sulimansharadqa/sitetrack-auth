@@ -183,8 +183,33 @@ jobs:
           fi
           exit "$BUILD_FAILED"
 
+      - name: Setup Node.js SDK
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Verify Frontend Build & Tests on main
+        id: main_frontend
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          BUILD_FAILED=0
+          {
+            npm ci --no-audit --no-fund &&
+            npm run build &&
+            if [ -n "$(find src -name '*.spec.ts' -print -quit)" ]; then
+              npm test -- --watch=false
+            fi
+          } > "$RUNNER_TEMP/main_build.log" 2>&1 || BUILD_FAILED=1
+          echo "build_failed=$BUILD_FAILED" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/main_build.log"
+          exit "$BUILD_FAILED"
+
       - name: Report Branch Build Failure
-        if: ${{ failure() && steps.main_dotnet.outputs.build_failed == '1' }}
+        if: ${{ failure() && (steps.main_dotnet.outputs.build_failed == '1' || steps.main_frontend.outputs.build_failed == '1') }}
         env:
           GH_TOKEN: ${{ steps.reviewer_token.outputs.token || secrets.GITHUB_TOKEN }}
           HEAD_SHA: ${{ github.sha }}
@@ -197,7 +222,7 @@ jobs:
           {
             echo "### \`${TARGET_BRANCH}\` Branch Build Failure (\`${SHORT_SHA}\`)"
             echo ""
-            echo "Commit \`${SHORT_SHA}\` by @${ACTOR} broke the \`${TARGET_BRANCH}\` branch .NET Release build."
+            echo "Commit \`${SHORT_SHA}\` by @${ACTOR} broke the \`${TARGET_BRANCH}\` branch build or tests."
             echo ""
             echo '```text'
             if [ -s "$RUNNER_TEMP/main_build.log" ]; then
