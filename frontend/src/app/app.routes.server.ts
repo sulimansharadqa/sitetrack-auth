@@ -1,0 +1,6 @@
+import { RenderMode, ServerRoute } from '@angular/ssr';
+
+// Pages behind login need the token in the browser, so the browser renders them.
+export const serverRoutes: ServerRoute[] = [
+  { path: '**', renderMode: RenderMode.Client },
+];

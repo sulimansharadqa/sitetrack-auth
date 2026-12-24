@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SiteTrack">
+  <!-- one ink plus white, for PDF exports and anywhere amber cannot print -->
+  <path d="M26 4h34v36H26z" fill="#13294B" stroke="#13294B" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M34 14h18M43 14v19" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M4 26h32v34H4z" fill="#FFFFFF" stroke="#13294B" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M29 36C29 29 13 29 13 37C13 45 29 42 29 50C29 58 13 57 13 51" fill="none" stroke="#13294B" stroke-width="5.5"/>
+</svg>

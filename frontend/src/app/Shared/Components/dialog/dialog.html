@@ -1,0 +1,9 @@
+<dialog #box class="st-sheet" (close)="closed.emit()">
+    <div class="sheet-head">
+        <h2>{{ title() }}</h2>
+        <button type="button" class="sheet-x" aria-label="Close" (click)="box.close()">×</button>
+    </div>
+    <div class="sheet-body">
+        <ng-content />
+    </div>
+</dialog>

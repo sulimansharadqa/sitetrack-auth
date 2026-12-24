@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<!-- SiteTrack icon sprite. Use: <svg><use href="assets/icons.svg#g-todo"/></svg>. g-* status glyphs, i-* interface icons. -->
+<symbol id="g-todo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="g-prog" viewBox="0 0 16 16"><path d="M3 2l10 6-10 6z" fill="currentColor"/></symbol>
+<symbol id="g-review" viewBox="0 0 16 16"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></symbol>
+<symbol id="g-done" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
+<symbol id="g-blocked" viewBox="0 0 16 16"><rect x="2" y="6" width="12" height="4" fill="currentColor"/></symbol>
+<symbol id="g-s-open" viewBox="0 0 16 16"><path d="M8 1.5l6.5 12.5h-13z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="g-s-assigned" viewBox="0 0 16 16"><path d="M8 1.5l6.5 12.5h-13z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="10" r="2.2" fill="currentColor"/></symbol>
+<symbol id="g-s-fixed" viewBox="0 0 16 16"><path d="M8 1.5l6.5 12.5h-13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 10l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="g-s-closed" viewBox="0 0 16 16"><path d="M8 1.5l6.5 12.5h-13z" fill="currentColor"/></symbol>
+<symbol id="g-p-planning" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 2.2"/></symbol>
+<symbol id="g-p-hold" viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10" fill="currentColor"/><rect x="9" y="3" width="3" height="10" fill="currentColor"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M3 12h14M11 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 6.5v7" stroke="#fff" stroke-width="3"/><circle cx="12" cy="17.2" r="1.6" fill="#fff"/></symbol>
+<symbol id="i-alert-inv" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 6.5v7" stroke="#13294B" stroke-width="3"/><circle cx="12" cy="17.2" r="1.6" fill="#13294B"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="i-sev1" viewBox="0 0 16 16"><rect x="2" y="9" width="12" height="3" fill="currentColor"/></symbol>
+<symbol id="i-sev2" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="3" fill="currentColor"/><rect x="2" y="9" width="12" height="3" fill="currentColor"/></symbol>
+<symbol id="i-sev3" viewBox="0 0 16 16"><path d="M8 1.5l6.5 12.5h-13z" fill="currentColor"/><path d="M8 5.5v4" stroke="#A61B1B" stroke-width="2"/><circle cx="8" cy="11.6" r="1.1" fill="#A61B1B"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4 4h7v4H4zM4 10h16v10H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-proj" viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-snag" viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="16.5" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+</svg>

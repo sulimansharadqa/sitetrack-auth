@@ -1,0 +1,7 @@
+<nav class="pager" aria-label="Pages">
+    <button type="button" class="st-btn desk" [disabled]="disabled() || currentPage() <= 1"
+        (click)="previousPage()">Previous</button>
+    <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+    <button type="button" class="st-btn desk" [disabled]="disabled() || currentPage() >= totalPages()"
+        (click)="nextPage()">Next</button>
+</nav>
