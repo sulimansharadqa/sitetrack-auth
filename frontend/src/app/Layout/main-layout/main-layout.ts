@@ -1,0 +1,61 @@
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+import { AuthService } from '../../Core/Services/auth-service';
+
+interface NavItem {
+  label: string;
+  url: string;
+  icon: string;
+}
+
+@Component({
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  selector: 'app-main-layout',
+  styleUrl: './main-layout.css',
+  templateUrl: './main-layout.html',
+})
+export class MainLayout {
+  auth = inject(AuthService);
+  private router = inject(Router);
+
+  adminItems: NavItem[] = [
+    { label: 'Users', url: '/admin/users', icon: 'i-users' },
+    { label: 'Jobs', url: '/admin/jobs', icon: 'i-clock' },
+    { label: 'Audit log', url: '/admin/audit-log', icon: 'i-log' },
+    { label: 'Task comments', url: '/admin/task-comments', icon: 'i-comment' },
+  ];
+
+  initials = computed(() =>
+    this.auth
+      .fullName()
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0].toUpperCase())
+      .join(''),
+  );
+
+  // title of the deepest active route, shown in the top bar
+  title = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        let route = this.router.routerState.snapshot.root;
+        while (route.firstChild) route = route.firstChild;
+        return route.title ?? 'SiteTrack';
+      }),
+    ),
+  );
+
+  items = computed<NavItem[]>(() => {
+    const projects = { label: 'Projects', url: '/projects', icon: 'i-proj' };
+    const alerts = { label: 'Alerts', url: '/notifications', icon: 'i-bell' };
+    if (this.auth.isEngineer()) {
+      return [{ label: 'My tasks', url: '/tasks/my', icon: 'i-tasks' }, projects, alerts];
+    }
+    return [{ label: 'Dashboard', url: '/dashboard', icon: 'i-dash' }, projects, alerts];
+  });
+}

@@ -1,0 +1,17 @@
+<div class="box stack err-card">
+    <svg width="48" height="48" aria-hidden="true">
+        <use href="assets/icons.svg#i-x" />
+    </svg>
+    <h2 class="err-heading">Page not found.</h2>
+    <p class="err-text">This page or project no longer exists, or the link is wrong.</p>
+    <p class="asked">
+        <span class="asked-page">Page: {{ page }}</span><br />
+        <span class="asked-user">Signed in as {{ email }}</span>
+    </p>
+    <div class="row err-actions-main">
+        <a class="st-btn wide main" [routerLink]="auth.homeUrl()">{{ auth.isEngineer() ? 'Go to my tasks' : 'Go to dashboard' }}</a>
+    </div>
+    <div class="row err-actions-secondary">
+        <button type="button" class="st-btn desk" (click)="copy()">Copy details</button>
+    </div>
+</div>

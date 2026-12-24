@@ -44,9 +44,3 @@ dialog.st-sheet form {
     border-bottom: 1px solid #c9ced6;
 }
 
-.side-nav a.on,
-.app-nav a.on,
-.tabs a.on {
-    font-weight: 800;
-    text-decoration: underline;
-}
