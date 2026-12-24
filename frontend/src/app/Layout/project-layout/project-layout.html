@@ -1,0 +1,9 @@
+<div class="tabbar">
+    <nav class="tabs" aria-label="Project">
+        @for (tab of tabs(); track tab.path) {
+        <a [routerLink]="['/projects', projectId(), tab.path]" routerLinkActive="on" ariaCurrentWhenActive="page">{{
+            tab.label }}</a>
+        }
+    </nav>
+</div>
+<router-outlet />
