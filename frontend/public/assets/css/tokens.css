@@ -1,0 +1,114 @@
+/*
+  SiteTrack design tokens, Direction C "T-Card".
+  Copy into the Angular app as src/styles/tokens.css and import it from styles.css.
+  Every colour pair used for text is listed with its contrast ratio. Do not add a colour without checking it.
+*/
+
+/* Fonts: self-host Atkinson Hyperlegible Next (SIL OFL) in src/assets/fonts so the PWA works offline.
+   Until then the prototypes load it from assets/fonts in this folder. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/atkinson-next-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/atkinson-next-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* ---- Colour: surfaces ---- */
+  --st-board: #E4E7EA;        /* page background: the planning board */
+  --st-slot: #D3D8DD;         /* rack slot behind a group of cards; never behind text smaller than 19px bold */
+  --st-card: #FFFFFF;         /* cards, forms, dialogs */
+  --st-marker: #13294B;       /* all text, borders, primary buttons, nav bar */
+
+  /* ---- Colour: text ---- */
+  --st-text: #13294B;         /* 14.5:1 on card, 11.7:1 on board */
+  --st-text-2: #3B434F;       /* 10.2:1 on card, 8.1:1 on board (clears 7:1 in sunlight) */
+  --st-text-on-marker: #FFFFFF; /* 14.5:1 */
+
+  /* ---- Colour: status (fill + text pair). Red, amber, blue, green mean status only, never decoration ---- */
+  --st-amber: #F2A900;        /* being worked: In progress, Assigned, Active. Text: marker 7.2:1 */
+  --st-on-amber: #13294B;
+  --st-blue: #1A4BA8;         /* waiting for a manager: In review, Fixed. Text: white 8.0:1 */
+  --st-on-blue: #FFFFFF;
+  --st-green: #166534;        /* finished: Done, Closed, Completed, report sent. Text: white 7.1:1 */
+  --st-on-green: #FFFFFF;
+  --st-red: #A61B1B;          /* stopped or late: Blocked, overdue, Critical. Text: white 7.5:1; red on card 7.5:1 */
+  --st-on-red: #FFFFFF;
+  --st-hold: #D3D8DD;         /* On hold. Text: marker 10.1:1 */
+
+  /* Amber, as text or as a thin line, is 2.0:1 on white: always a fill with a marker edge. */
+
+  /* ---- Colour: feedback ---- */
+  --st-focus: #13294B;        /* 3px outline, 3px offset; amber 3px ring outside it on dark bars */
+  --st-error: #A61B1B;
+  --st-note: #F6F0E0;         /* "Returned because..." note background, with a 5px amber left rule. Marker text 12.8:1 */
+
+  /* ---- Type: one family ---- */
+  --st-font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --st-weight-regular: 400;
+  --st-weight-strong: 700;
+  --st-weight-heavy: 800;
+
+  /* Scale (phone / desktop). Body never below 16px. */
+  --st-size-small: 15px;      /* meta lines, tab labels, chart labels (minimum on screen) */
+  --st-size-body: 17px;       /* phone body */
+  --st-size-body-desk: 16px;  /* desktop body */
+  --st-size-card-title: 19px; /* card title, phone */
+  --st-size-h3: 19px;
+  --st-size-h2: 22px;
+  --st-size-h1: 28px;         /* phone page title */
+  --st-size-h1-desk: 32px;
+  --st-size-figure: 44px;     /* KPI values */
+  --st-line: 1.45;
+  --st-line-tight: 1.2;
+
+  /* ---- Space: 4px steps ---- */
+  --st-space-1: 4px;
+  --st-space-2: 8px;
+  --st-space-3: 12px;
+  --st-space-4: 16px;
+  --st-space-5: 24px;
+  --st-space-6: 32px;
+  --st-gutter-phone: 12px;    /* card margin from the screen edge */
+  --st-gutter-desk: 28px;
+
+  /* ---- Size ---- */
+  --st-tap: 56px;             /* phone main actions */
+  --st-tap-min: 48px;         /* every other target, desktop buttons */
+  --st-tab-height: 28px;      /* status tab on a card */
+  --st-icon: 24px;
+  --st-icon-small: 16px;
+  --st-topbar: 60px;
+  --st-bottomnav: 78px;
+  --st-sidenav: 224px;
+
+  /* ---- Shape ---- */
+  --st-border: 2px;           /* cards, inputs, buttons */
+  --st-border-strong: 3px;    /* the one card that needs attention (today's report), nav bar edge */
+  --st-radius: 8px;           /* buttons, inputs */
+  --st-radius-card: 0 8px 8px 8px; /* top-left square: the tab sits there */
+  --st-radius-tab: 6px 6px 0 0;
+  --st-radius-slot: 10px;
+
+  /* ---- Motion: only in answer to a tap ---- */
+  --st-ease: cubic-bezier(.2, 0, 0, 1);
+  --st-time-sheet: 180ms;     /* bottom sheet opening */
+  --st-time-press: 80ms;      /* button press */
+
+  /* ---- Layers ---- */
+  --st-z-bar: 10;
+  --st-z-sheet: 20;
+  --st-z-toast: 30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --st-time-sheet: 0ms; --st-time-press: 0ms; }
+}
