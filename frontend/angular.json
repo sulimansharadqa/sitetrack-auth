@@ -24,7 +24,14 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"],
+            "styles": [
+              "public/assets/css/tokens.css",
+              "public/assets/css/app.css",
+              "public/assets/css/desk.css",
+              "public/assets/css/layout.css",
+              "public/assets/css/frappe-gantt.css",
+              "src/styles.css"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
