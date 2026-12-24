@@ -1,10 +1,52 @@
 /* Global styles for this app. The design system lives in public/assets/css. */
-dialog.st-sheet form { margin: 0; }
-.photo-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.photo-row img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
-.photo-row figure { margin: 0; text-align: center; }
-.full-img { max-width: 100%; max-height: 70vh; display: block; margin: 0 auto; }
-.table-wrap { overflow-x: auto; }
-.table { width: 100%; border-collapse: collapse; }
-.table th, .table td { text-align: left; padding: 8px; border-bottom: 1px solid #c9ced6; }
-.side-nav a.on, .app-nav a.on, .tabs a.on { font-weight: 800; text-decoration: underline; }
+dialog.st-sheet form {
+    margin: 0;
+}
+
+.photo-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.photo-row img {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.photo-row figure {
+    margin: 0;
+    text-align: center;
+}
+
+.full-img {
+    max-width: 100%;
+    max-height: 70vh;
+    display: block;
+    margin: 0 auto;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #c9ced6;
+}
+
+.side-nav a.on,
+.app-nav a.on,
+.tabs a.on {
+    font-weight: 800;
+    text-decoration: underline;
+}
