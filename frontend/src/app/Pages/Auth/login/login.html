@@ -1,0 +1,32 @@
+<main class="auth">
+    <img src="assets/brand/lockup.svg" alt="SiteTrack" width="220" />
+    <div class="box">
+        <h1>Sign in</h1>
+        <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            @if (error()) {
+            <p class="formerr" role="alert">{{ error() }}</p>
+            }
+            <div class="st-field">
+                <label for="email">Email</label>
+                <input class="st-input" id="email" type="email" formControlName="email" autocomplete="username" />
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                <span class="err">Enter your full email address.</span>
+                }
+            </div>
+            <div class="st-field">
+                <label for="password">Password</label>
+                <input class="st-input" id="password" [type]="showPassword() ? 'text' : 'password'"
+                    formControlName="password" autocomplete="current-password" />
+                <button class="st-btn desk" type="button" (click)="showPassword.set(!showPassword())">
+                    {{ showPassword() ? 'Hide' : 'Show' }} password
+                </button>
+                @if (form.controls.password.touched && form.controls.password.invalid) {
+                <span class="err">Enter your password.</span>
+                }
+            </div>
+            <button class="st-btn main wide" type="submit" [disabled]="loading()">
+                {{ loading() ? 'Signing in...' : 'Sign in' }}
+            </button>
+        </form>
+    </div>
+</main>
