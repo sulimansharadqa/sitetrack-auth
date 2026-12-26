@@ -1,0 +1,76 @@
+<dialog #box class="st-sheet" [class.side]="!assignOnly()" aria-labelledby="task-sheet-title" (close)="closed.emit()"
+    (cancel)="onCancel($event)" (click)="onBackdrop($event)">
+    <div class="sheet-head">
+        <h2 id="task-sheet-title">{{ assignOnly() ? 'Assign task' : task() ? 'Edit task' : 'New task' }}</h2>
+        <button type="button" class="sheet-x" aria-label="Close" (click)="dismiss()">×</button>
+    </div>
+    <form class="form sheet-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="sheet-body"><div>
+            @if (assignOnly()) {
+            <p class="st-meta"><b>{{ task()?.title }}</b></p>
+            } @else {
+            <div class="st-field">
+                <label for="t-title">Title</label><input class="st-input" id="t-title" formControlName="title"
+                    maxlength="200" />
+                @if (form.controls.title.errors?.['server']; as message) {
+                <span class="err">{{ message }}</span>
+                }
+            </div>
+            <div class="st-field"><label for="t-desc">Description</label><textarea class="st-input" id="t-desc"
+                    formControlName="description" maxlength="2000"></textarea></div>
+            <div class="st-field"><label for="t-phase">Phase</label><input class="st-input" id="t-phase"
+                    formControlName="phase" list="t-phases" maxlength="100" /></div>
+            <datalist id="t-phases">
+                @for (phase of phases(); track phase) {
+                <option [value]="phase"></option>
+                }
+            </datalist>
+            }
+            <div class="st-field search-select">
+                <label for="t-assignee">Assignee</label>
+                <div class="search-select-control">
+                    <input class="st-input" id="t-assignee" type="text" role="combobox" aria-autocomplete="list"
+                        aria-controls="t-assignee-list" [attr.aria-expanded]="listOpen()" autocomplete="off"
+                        placeholder="Search by name" [value]="search()" (focus)="listOpen.set(true)"
+                        (input)="type($any($event.target).value)" (keydown)="onKey($event)" (blur)="listOpen.set(false)" />
+                    <button type="button" class="search-select-clear" aria-label="Clear selection"
+                        (click)="type('')">×</button>
+                    <span class="search-select-icon" aria-hidden="true">⌕</span>
+                </div>
+                <div class="search-select-options" id="t-assignee-list" role="listbox" [hidden]="!listOpen()">
+                    @for (member of matches(); track member.userId; let i = $index) {
+                    <!-- mousedown runs before the input's blur closes the list -->
+                    <button type="button" role="option" [attr.data-active]="i === active() ? '' : null"
+                        [attr.aria-selected]="member.userId === form.controls.assigneeId.value"
+                        (mousedown)="$event.preventDefault()" (click)="choose(member)">{{ member.fullName }}</button>
+                    } @empty {
+                    <p class="search-select-empty">No matching people</p>
+                    }
+                </div>
+            </div>
+            @if (!assignOnly()) {
+            <div class="st-field">
+                <label for="t-priority">Priority</label>
+                <select class="st-input" id="t-priority" formControlName="priority">
+                    <option>Low</option>
+                    <option>Medium</option>
+                    <option>High</option>
+                    <option>Critical</option>
+                </select>
+            </div>
+            <div class="st-field"><label for="t-start">Start date</label><input class="st-input" id="t-start"
+                    type="date" formControlName="startDate" /></div>
+            <div class="st-field"><label for="t-due">Due date</label><input class="st-input" id="t-due" type="date"
+                    formControlName="dueDate" /></div>
+            }
+            @if (form.touched && form.invalid) {
+            <p class="formerr" role="alert">Fill every field correctly.</p>
+            }
+        </div></div>
+        <div class="st-acts sheet-foot">
+            <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ assignOnly() ? 'Assign' : task() ?
+                'Save task' : 'Create task' }}</button>
+            <button class="st-btn" type="button" (click)="dismiss()">Cancel</button>
+        </div>
+    </form>
+</dialog>

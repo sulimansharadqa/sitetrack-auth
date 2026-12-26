@@ -1,0 +1,6 @@
+/* app-pagination wraps the pager, so the template's sibling spacing rule misses it. */
+.cards + app-pagination,
+.tasks-done + app-pagination {
+    display: block;
+    margin-top: 16px;
+}

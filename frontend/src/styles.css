@@ -48,6 +48,18 @@ dialog.st-sheet form {
 /* The template puts the tab bar outside main, so drop its side inset here. */
 main .tabbar {
     width: 100%;
+    margin-top: -12px;
+}
+
+@media (max-width: 1023px) {
+    main .tabbar {
+        width: calc(100% + 24px);
+        margin-inline: -12px;
+    }
+}
+
+main router-outlet + app-project-layout {
+    gap: 12px;
 }
 
 /* Angular wraps each page in its own element, so pass main's spacing down to it. */

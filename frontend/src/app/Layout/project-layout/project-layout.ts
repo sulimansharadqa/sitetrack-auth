@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../Core/Services/auth-service';
 
@@ -11,6 +11,38 @@ import { AuthService } from '../../Core/Services/auth-service';
 export class ProjectLayout {
   private auth = inject(AuthService);
   readonly projectId = input.required<string>();
+
+  // Arrows show only when the tab strip overflows.
+  private strip = viewChild.required<ElementRef<HTMLElement>>('strip');
+  overflow = signal(false);
+  atStart = signal(true);
+  atEnd = signal(false);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const strip = this.strip().nativeElement;
+      const observer = new ResizeObserver(() => {
+        const current = strip.querySelector<HTMLElement>('[aria-current]');
+        if (current) strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+        this.updateArrows();
+      });
+      observer.observe(strip);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  updateArrows() {
+    const strip = this.strip().nativeElement;
+    this.overflow.set(strip.scrollWidth > strip.clientWidth + 2);
+    this.atStart.set(strip.scrollLeft < 2);
+    this.atEnd.set(strip.scrollLeft > strip.scrollWidth - strip.clientWidth - 2);
+  }
+
+  scroll(direction: number) {
+    const strip = this.strip().nativeElement;
+    strip.scrollBy({ left: direction * strip.clientWidth * 0.7 });
+  }
 
   tabs = computed(() => {
     const all = [

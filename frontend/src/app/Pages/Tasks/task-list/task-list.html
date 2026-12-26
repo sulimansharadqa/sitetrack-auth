@@ -1,0 +1,149 @@
+@if (readOnly()) {
+<p class="st-note">Completed project is read-only.</p>
+}
+<p class="st-meta"><b>{{ project()?.name }}</b></p>
+
+<form class="filters" [class.open]="moreOpen()" [formGroup]="filters">
+    <button type="button" class="st-btn desk more-btn" aria-controls="more" [attr.aria-expanded]="moreOpen()"
+        (click)="moreOpen.set(!moreOpen())">Filters{{ filterCount() ? ' (' + filterCount() + ')' : '' }}</button>
+    <div class="more" id="more">
+        <div class="st-field">
+            <label for="f-assigneeId">Assignee</label>
+            <select class="st-input" id="f-assigneeId" formControlName="assigneeId">
+                <option value="">All</option>
+                @for (member of project()?.members; track member.userId) {
+                <option [value]="member.userId">{{ member.fullName }}</option>
+                }
+            </select>
+        </div>
+        <div class="st-field">
+            <label for="f-phase">Phase</label>
+            <select class="st-input" id="f-phase" formControlName="phase">
+                <option value="">All</option>
+                @for (phase of phases(); track phase) {
+                <option [value]="phase">{{ phase }}</option>
+                }
+            </select>
+        </div>
+        <div class="st-field">
+            <label for="f-status">Status</label>
+            <select class="st-input" id="f-status" formControlName="status">
+                <option value="">All</option>
+                <option>ToDo</option>
+                <option>InProgress</option>
+                <option>InReview</option>
+                <option>Done</option>
+                <option>Blocked</option>
+            </select>
+        </div>
+        <label class="check"><input type="checkbox" formControlName="overdueOnly" /> Overdue only</label>
+    </div>
+</form>
+
+<div class="row between">
+    <div class="row">
+        <p class="st-meta" role="status">{{ tasks().length }} task{{ tasks().length === 1 ? '' : 's' }}</p>
+        @if (filterCount()) {
+        <button type="button" class="st-btn desk" (click)="clearFilters()">Clear filters</button>
+        }
+    </div>
+    @if (canWrite()) {
+    <button type="button" class="st-btn main mob-fab" aria-label="Add task"
+        (click)="editing.set({ task: null, assignOnly: false })">
+        <svg width="24" height="24" aria-hidden="true">
+            <use href="assets/icons.svg#i-plus" />
+        </svg><span class="fab-label">Add task</span>
+    </button>
+    }
+</div>
+
+@if (loading()) {
+<p role="status">Loading tasks...</p>
+} @else if (error()) {
+<div class="st-state">
+    <b>{{ error() }}</b>
+    <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+</div>
+} @else if (!tasks().length) {
+<div class="st-state">
+    <b>{{ filterCount() ? 'No task matches these filters' : 'No tasks yet' }}</b>
+    @if (filterCount()) {
+    <button type="button" class="st-btn desk" (click)="clearFilters()">Clear filters</button>
+    }
+</div>
+} @else {
+<div #box>
+    @if (sliceOpen().length) {
+    <div class="cards masonry">
+        @for (task of sliceOpen(); track task.id) {
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: task }" />
+        }
+    </div>
+    }
+    @if (sliceDone().length) {
+    <details class="tasks-done" [open]="doneOpen()" (toggle)="doneToggled.set($any($event.target).open)">
+        <summary>Done ({{ doneCount() }})</summary>
+        <div class="cards masonry">
+            @for (task of sliceDone(); track task.id) {
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: task }" />
+            }
+        </div>
+    </details>
+    }
+    @if (totalPages() > 1) {
+    <app-pagination [currentPage]="page()" [totalPages]="totalPages()" (pageChange)="goTo($event)" />
+    }
+</div>
+}
+
+<ng-template #card let-task>
+    @let act = action(task);
+    @let removed = isRemoved(task);
+    <article class="st-card" [class.flagged]="task.isOverdue" [class.changed]="changed() === task.id"
+        [attr.data-card]="task.id">
+        <span class="st-tab" [class]="tab(task).css">
+            <svg width="16" height="16" aria-hidden="true">
+                <use [attr.href]="'assets/icons.svg#' + tab(task).icon" />
+            </svg>
+            <span class="st-tab-label">{{ task.status | enumLabel }}</span>
+        </span>
+        @if (task.isOverdue) {
+        <span class="st-flag">{{ due(task) }}</span>
+        }
+        <a class="task-link" [routerLink]="['/tasks', task.id]">
+            <h2>{{ task.title }}</h2>
+        </a>
+        <p class="st-meta">{{ meta(task) }}</p>
+        @if (!task.isOverdue) {
+        <p class="st-due">{{ due(task) }}</p>
+        }
+        @if (task.returnReason) {
+        <p class="st-note blocked">{{ task.status === 'Blocked' ? 'Blocked' : 'Returned' }}: {{ task.returnReason }}</p>
+        }
+        @if (!act && hint(task); as text) {
+        <p class="st-meta">{{ text }}</p>
+        }
+        @if (act || canWrite()) {
+        <div class="st-acts">
+            @if (act) {
+            <button type="button" class="st-btn main" [disabled]="busy() === task.id" (click)="run(task, act.action)"
+                [attr.aria-label]="act.label + ': ' + task.title">{{ act.label }}</button>
+            }
+            @if (canWrite() && removed && task.status !== 'Done') {
+            <button type="button" class="st-btn" [class.main]="!act" [class.desk]="act"
+                (click)="editing.set({ task: task, assignOnly: true })"
+                [attr.aria-label]="'Assign ' + task.title">Assign</button>
+            }
+            @if (canWrite()) {
+            <button type="button" class="st-btn desk" (click)="editing.set({ task: task, assignOnly: false })"
+                [attr.aria-label]="'Edit ' + task.title">Edit</button>
+            }
+        </div>
+        }
+    </article>
+</ng-template>
+
+@if (editing(); as edit) {
+<app-task-form [projectId]="id()" [task]="edit.task" [assignOnly]="edit.assignOnly" [phases]="phases()"
+    [members]="project()?.members ?? []" (saved)="onSaved()" (closed)="editing.set(null)" />
+}

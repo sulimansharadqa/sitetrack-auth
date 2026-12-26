@@ -1,0 +1,52 @@
+<p class="st-meta">This project's tasks, grouped by status.</p>
+
+@if (loading()) {
+<p role="status">Loading tasks...</p>
+} @else if (error()) {
+<div class="st-state">
+    <b>{{ error() }}</b>
+    <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+</div>
+} @else {
+<div class="seg">
+    @for (column of columns(); track column.status) {
+    <button type="button" [attr.data-c]="column.status" [attr.aria-pressed]="selected() === column.status" (click)="selected.set(column.status)">{{
+        column.status | enumLabel }} {{ column.tasks.length }}</button>
+    }
+</div>
+<div class="board">
+    @for (column of columns(); track column.status) {
+    <section [hidden]="selected() !== column.status">
+        <h2 class="mini-h">{{ column.status | enumLabel }} ({{ column.tasks.length }})</h2>
+        @for (task of column.tasks; track task.id) {
+        <a class="st-card" [class.flagged]="task.isOverdue" [routerLink]="['/tasks', task.id]">
+            <span class="st-tab" [class]="tabs[task.status].css">
+                <svg width="16" height="16" aria-hidden="true">
+                    <use [attr.href]="'assets/icons.svg#' + tabs[task.status].icon" />
+                </svg>
+                <span class="st-tab-label">{{ task.status | enumLabel }}</span>
+            </span>
+            @if (task.isOverdue) {
+            <span class="st-flag">{{ due(task.dueDate, task.status) }}</span>
+            }
+            <h3>{{ task.title }}</h3>
+            <div class="row">
+                @if (task.assigneePhotoUrl) {
+                <img class="st-avatar avatar-img" [src]="task.assigneePhotoUrl | fileUrl" [alt]="task.assigneeName" />
+                } @else {
+                <span class="st-avatar" aria-hidden="true">{{ initials(task.assigneeName) }}</span>
+                }
+                <p class="st-meta">{{ task.assigneeName }}{{ task.commentsCount ? ', ' + task.commentsCount + ' comment'
+                    + (task.commentsCount > 1 ? 's' : '') : '' }}</p>
+            </div>
+            @if (!task.isOverdue) {
+            <p class="st-due">{{ due(task.dueDate, task.status) }}</p>
+            }
+        </a>
+        } @empty {
+        <p class="empty">None</p>
+        }
+    </section>
+    }
+</div>
+}
