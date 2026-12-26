@@ -5,7 +5,8 @@
         <img src="assets/brand/favicon.svg" alt="" width="32" height="32" /><span>SiteTrack</span>
     </a>
     @for (item of items(); track item.url) {
-    <a [routerLink]="item.url" routerLinkActive="on" ariaCurrentWhenActive="page">
+    <a [routerLink]="item.url" [class.on]="isCurrent(item.url)"
+        [attr.aria-current]="isCurrent(item.url) ? 'page' : null">
         <svg width="24" height="24" aria-hidden="true">
             <use [attr.href]="'assets/icons.svg#' + item.icon" />
         </svg>
@@ -72,7 +73,8 @@
 
 <nav class="app-nav" aria-label="Main">
     @for (item of items(); track item.url) {
-    <a [routerLink]="item.url" routerLinkActive="on" ariaCurrentWhenActive="page">
+    <a [routerLink]="item.url" [class.on]="isCurrent(item.url)"
+        [attr.aria-current]="isCurrent(item.url) ? 'page' : null">
         <svg width="24" height="24" aria-hidden="true">
             <use [attr.href]="'assets/icons.svg#' + item.icon" />
         </svg>

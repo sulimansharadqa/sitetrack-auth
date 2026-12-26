@@ -1,0 +1,24 @@
+<h1>My tasks</h1>
+@if (loading()) {
+<p role="status">Loading...</p>
+}
+@if (error()) {
+<p class="formerr" role="alert">{{ error() }}</p>
+}
+@for (group of groups(); track group.name) {
+<h2 class="mini-h">{{ group.name }} ({{ group.tasks.length }})</h2>
+<div class="cards">
+    @for (task of group.tasks; track task.id) {
+    <a class="st-card" [routerLink]="['/tasks', task.id]">
+        <span class="st-tab"><span class="st-tab-label">{{ task.status | enumLabel }}</span></span>
+        <h3>{{ task.title }}</h3>
+        <p class="st-meta">{{ task.projectName }}, {{ task.commentsCount }} comments</p>
+        <p class="st-due" [class.late]="task.isOverdue">Due {{ task.dueDate | siteDate }}</p>
+    </a>
+    }
+</div>
+} @empty {
+@if (!loading()) {
+<p>You have no tasks.</p>
+}
+}
