@@ -1,12 +1,39 @@
 .auth {
-    max-width: 420px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 446px;
+    min-height: 100dvh;
     margin: 0 auto;
     padding: 24px 16px;
-    display: grid;
-    gap: 16px;
-    justify-items: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 28px;
 }
 
 .auth img {
-    justify-self: center;
+    align-self: flex-start;
+    width: 194px;
+    height: auto;
 }
+
+.auth .box,
+.auth h1 {
+    margin: 0;
+}
+
+.auth .st-field {
+    width: 100%;
+}
+
+.password-row {
+    display: flex;
+    gap: 8px;
+}
+
+.password-row .st-input {
+    flex: 1;
+    min-width: 0;
+}
+
+
