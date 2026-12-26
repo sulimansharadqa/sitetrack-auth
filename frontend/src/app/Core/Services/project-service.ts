@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { PageResult } from '../../Models/common';
 import { CreateProjectDto, ProjectDetail, ProjectListItem, ProjectQuery, ProjectStatus, UpdateProjectDto } from '../../Models/project';
+import { TaskDto } from '../../Models/task';
 
 @Service()
 export class ProjectService {
@@ -17,7 +18,12 @@ export class ProjectService {
             .set('sortDesc', query.sortDesc);
         if (query.search) params = params.set('search', query.search);
         if (query.status) params = params.set('status', query.status);
+        if (query.managerId) params = params.set('managerId', query.managerId);
         return this.http.get<PageResult<ProjectListItem>>(this.baseUrl, { params });
+    }
+
+    getTasks(id: number) {
+        return this.http.get<TaskDto[]>(`${environment.apiUrl}/projects/${id}/tasks`);
     }
 
     getById(id: number) {

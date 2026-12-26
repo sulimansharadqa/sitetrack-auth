@@ -18,4 +18,9 @@ describe('ProjectList', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should word the due line', () => {
+    expect(component.dueText('2000-01-01')).toContain('days late');
+    expect(component.dueText('2999-01-01')).toContain('Due in');
+  });
 });

@@ -1,26 +1,54 @@
-<h1>Projects</h1>
-<form class="filters" [formGroup]="filters" (ngSubmit)="load(1)">
+<form class="filters" [class.open]="moreOpen()" [formGroup]="filters" (ngSubmit)="load(1)">
     <input class="st-input" type="search" formControlName="search" placeholder="Search name or code"
         aria-label="Search" />
-    <select class="st-input" formControlName="status" aria-label="Status">
-        <option value="">All statuses</option>
-        <option value="Planning">Planning</option>
-        <option value="Active">Active</option>
-        <option value="OnHold">On hold</option>
-        <option value="Completed">Completed</option>
-    </select>
-    <select class="st-input" formControlName="sortBy" aria-label="Sort by">
-        <option value="endDate">Sort by end date</option>
-        <option value="progress">Sort by progress</option>
-    </select>
-    <label class="check"><input type="checkbox" formControlName="sortDesc" /> Descending</label>
-    <button type="submit" class="st-btn">Apply</button>
+    <div class="st-field">
+        <label for="f-status">Status</label>
+        <select class="st-input" id="f-status" formControlName="status">
+            <option value="">All</option>
+            <option value="Planning">Planning</option>
+            <option value="Active">Active</option>
+            <option value="OnHold">On hold</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+    <button type="button" class="st-btn desk more-btn" aria-controls="more" [attr.aria-expanded]="moreOpen()"
+        (click)="moreOpen.set(!moreOpen())">Filters</button>
+    <div class="more" id="more">
+        @if (auth.isAdmin()) {
+        <div class="st-field">
+            <label for="f-managerId">Manager</label>
+            <select class="st-input" id="f-managerId" formControlName="managerId">
+                <option [ngValue]="null">All</option>
+                @for (manager of managers(); track manager.id) {
+                <option [ngValue]="manager.id">{{ manager.fullName }}</option>
+                }
+            </select>
+        </div>
+        }
+        <div class="st-field">
+            <label for="f-sortBy">Sort</label>
+            <select class="st-input" id="f-sortBy" formControlName="sortBy">
+                <option value="endDate">End date</option>
+                <option value="progress">Progress</option>
+            </select>
+        </div>
+        <div class="st-field">
+            <label for="f-sortDesc">Order</label>
+            <select class="st-input" id="f-sortDesc" formControlName="sortDesc">
+                <option [ngValue]="false">Ascending</option>
+                <option [ngValue]="true">Descending</option>
+            </select>
+        </div>
+    </div>
 </form>
 
 <div class="row between">
     <p class="st-meta" role="status">{{ totalCount() }} projects</p>
     @if (canCreate()) {
-    <a class="st-btn main" routerLink="/projects/new">New project</a>
+    <a class="st-btn main" routerLink="/projects/new">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="3" />
+        </svg>New project</a>
     }
 </div>
 
@@ -29,19 +57,29 @@
 } @else if (error()) {
 <p class="formerr" role="alert">{{ error() }}</p>
 } @else {
-<div class="cards">
-    @for (project of projects(); track project.id) {
-    <a class="st-card" [routerLink]="['/projects', project.id]">
-        <span class="st-tab"><span class="st-tab-label">{{ project.status | enumLabel }}</span></span>
-        <h3>{{ project.name }}</h3>
-        <p class="st-meta">{{ project.code }}, {{ project.clientName }}</p>
-        <p class="st-meta">{{ project.managerName }}, ends {{ project.plannedEndDate | siteDate }}</p>
-        <progress max="100" [value]="project.progressPercent"></progress>
-        <p class="st-meta">{{ project.progressPercent }}% of tasks done</p>
-    </a>
-    } @empty {
-    <p>No projects found.</p>
-    }
+<div class="stack">
+    <div class="cards">
+        @for (project of projects(); track project.id) {
+        <a class="st-card" [routerLink]="['/projects', project.id]">
+            <span class="st-tab" [class]="tabs[project.status].css">
+                <svg width="16" height="16" aria-hidden="true">
+                    <use [attr.href]="'assets/icons.svg#' + tabs[project.status].icon" />
+                </svg>
+                <span class="st-tab-label">{{ project.status | enumLabel }}</span>
+            </span>
+            <h3>{{ project.name }}</h3>
+            <p class="st-meta">{{ project.code }}, {{ project.clientName }}</p>
+            <p class="st-meta">{{ project.managerName }}, ends {{ project.plannedEndDate | siteDate }}</p>
+            @if (project.status !== 'Completed') {
+            <p class="st-meta"><b>{{ dueText(project.plannedEndDate) }}</b></p>
+            }
+            <div class="st-meter" aria-hidden="true"><span [style.width.%]="project.progressPercent"></span></div>
+            <p class="st-meta">{{ project.progressPercent }}% of tasks done</p>
+        </a>
+        } @empty {
+        <p>No projects found.</p>
+        }
+    </div>
+    <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" (pageChange)="load($event)" />
 </div>
-<app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" (pageChange)="load($event)" />
 }

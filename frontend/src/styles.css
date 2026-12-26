@@ -44,3 +44,21 @@ dialog.st-sheet form {
     border-bottom: 1px solid #c9ced6;
 }
 
+
+/* The template puts the tab bar outside main, so drop its side inset here. */
+main .tabbar {
+    width: 100%;
+}
+
+/* Angular wraps each page in its own element, so pass main's spacing down to it. */
+main router-outlet {
+    display: none;
+}
+
+main router-outlet + * {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-content: start;
+    min-width: 0;
+}

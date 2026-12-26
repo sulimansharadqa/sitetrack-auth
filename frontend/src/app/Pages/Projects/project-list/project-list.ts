@@ -1,12 +1,16 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { debounceTime, finalize, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { errorMessage } from '../../../Core/Services/api-error';
 import { AuthService } from '../../../Core/Services/auth-service';
 import { ProjectService } from '../../../Core/Services/project-service';
+import { UserService } from '../../../Core/Services/user-service';
 import { ProjectListItem } from '../../../Models/project';
+import { UserLookupDto } from '../../../Models/user';
 import { Pagination } from '../../../Shared/Components/pagination/pagination';
+import { dueText, PROJECT_TABS } from '../../../Shared/project-ui';
 import { EnumLabelPipe } from '../../../Shared/Pipes/enum-label-pipe';
 import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 
@@ -18,7 +22,13 @@ import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 })
 export class ProjectList implements OnInit {
   private projectService = inject(ProjectService);
-  private auth = inject(AuthService);
+  private userService = inject(UserService);
+  auth = inject(AuthService);
+  private request?: Subscription;
+  readonly tabs = PROJECT_TABS;
+  readonly dueText = dueText;
+  moreOpen = signal(false);
+  managers = signal<UserLookupDto[]>([]);
 
   projects = signal<ProjectListItem[]>([]);
   currentPage = signal(1);
@@ -33,16 +43,25 @@ export class ProjectList implements OnInit {
     status: new FormControl('', { nonNullable: true }),
     sortBy: new FormControl('endDate', { nonNullable: true }),
     sortDesc: new FormControl(false, { nonNullable: true }),
+    managerId: new FormControl<number | null>(null),
   });
 
+  constructor() {
+    this.filters.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.load(1));
+  }
+
   ngOnInit(): void {
+    if (this.auth.isAdmin()) {
+      this.userService.lookup('Project Manager').subscribe((people) => this.managers.set(people));
+    }
     this.load(1);
   }
 
   load(page: number) {
     this.loading.set(true);
     this.error.set('');
-    this.projectService
+    this.request?.unsubscribe();
+    this.request = this.projectService
       .getPage({ page, pageSize: 6, ...this.filters.getRawValue() })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({

@@ -1,0 +1,9 @@
+
+/* Float the manager list over the form so the box does not grow. */
+.search-select-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: calc(var(--st-z-bar) + 1);
+}

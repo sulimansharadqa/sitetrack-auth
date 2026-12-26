@@ -50,6 +50,23 @@ export class MainLayout {
     ),
   );
 
+  // where the top bar back arrow goes, from the nearest route that sets data.back
+  back = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        let route = this.router.routerState.snapshot.root;
+        let back: string | null = null;
+        while (route.firstChild) {
+          route = route.firstChild;
+          back = route.data['back'] ?? back;
+        }
+        return back?.replace(':projectId', route.params['projectId']) ?? null;
+      }),
+    ),
+  );
+
   items = computed<NavItem[]>(() => {
     const projects = { label: 'Projects', url: '/projects', icon: 'i-proj' };
     const alerts = { label: 'Alerts', url: '/notifications', icon: 'i-bell' };
