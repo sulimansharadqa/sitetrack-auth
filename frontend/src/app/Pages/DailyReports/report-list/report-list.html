@@ -1,0 +1,49 @@
+<div class="row between">
+  <p class="st-meta">{{ reports().length }} reports</p>
+  @if (canSend()) {
+    <a class="st-btn main" [routerLink]="['/projects', projectId(), 'daily-reports', 'new']">Add report</a>
+  }
+</div>
+@if (loading()) {
+  <p role="status">Loading reports...</p>
+}
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+<div class="stack">
+  @for (report of reports(); track report.id) {
+    <a class="st-card" [routerLink]="['/projects', projectId(), 'daily-reports', report.id]">
+      <h3>{{ report.reportDate | siteDate }}</h3>
+      <p class="st-meta">{{ report.authorName }}, {{ report.weather }}, {{ report.workersCount }} workers, {{ report.photoUrls.length }} photos</p>
+      <p>{{ report.workDone }}</p>
+    </a>
+  } @empty {
+    @if (!loading()) {
+      <p>No reports yet.</p>
+    }
+  }
+</div><div class="row between">
+  <p class="st-meta">{{ reports().length }} reports</p>
+  @if (canSend()) {
+    <a class="st-btn main" [routerLink]="['/projects', projectId(), 'daily-reports', 'new']">Add report</a>
+  }
+</div>
+@if (loading()) {
+  <p role="status">Loading reports...</p>
+}
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+<div class="stack">
+  @for (report of reports(); track report.id) {
+    <a class="st-card" [routerLink]="['/projects', projectId(), 'daily-reports', report.id]">
+      <h3>{{ report.reportDate | siteDate }}</h3>
+      <p class="st-meta">{{ report.authorName }}, {{ report.weather }}, {{ report.workersCount }} workers, {{ report.photoUrls.length }} photos</p>
+      <p>{{ report.workDone }}</p>
+    </a>
+  } @empty {
+    @if (!loading()) {
+      <p>No reports yet.</p>
+    }
+  }
+</div>

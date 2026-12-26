@@ -1,0 +1,17 @@
+@if (items().length) {
+  <section class="box">
+    <h2 class="mini-h">Today's reports</h2>
+    <ul>
+      @for (item of items(); track item.projectId) {
+        <li>
+          {{ item.projectName }}:
+          @if (item.submitted) {
+            <a [routerLink]="['/projects', item.projectId, 'daily-reports', item.reportId]">sent</a>
+          } @else {
+            <a [routerLink]="['/projects', item.projectId, 'daily-reports', 'new']">not sent yet, add it</a>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

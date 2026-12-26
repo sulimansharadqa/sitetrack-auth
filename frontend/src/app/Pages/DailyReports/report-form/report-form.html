@@ -1,0 +1,26 @@
+<form class="form box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h2>Daily report</h2>
+  <div class="st-field"><label for="r-date">Date</label><input class="st-input" id="r-date" type="date" formControlName="reportDate" [max]="maxDate" /></div>
+  <div class="st-field">
+    <label for="r-weather">Weather</label>
+    <select class="st-input" id="r-weather" formControlName="weather">
+      <option>Sunny</option><option>Cloudy</option><option>Rainy</option><option>Windy</option><option>Hot</option><option>Cold</option>
+    </select>
+  </div>
+  <div class="st-field"><label for="r-workers">Workers on site</label><input class="st-input" id="r-workers" type="number" min="1" inputmode="numeric" formControlName="workersCount" /></div>
+  <div class="st-field">
+    <label for="r-work">Work done (10 characters or more)</label><textarea class="st-input" id="r-work" rows="4" formControlName="workDone"></textarea>
+    @if (form.controls.workDone.touched && form.controls.workDone.invalid) {
+      <span class="err">Describe the work in 10 to 4000 characters.</span>
+    }
+  </div>
+  <div class="st-field"><label for="r-problems">Problems (optional)</label><textarea class="st-input" id="r-problems" rows="3" formControlName="problems"></textarea></div>
+
+  <app-photo-picker label="Photos" [max]="6" (filesChange)="setPhotos($event)" />
+
+  @if (error()) {
+    <p class="formerr" role="alert">{{ error() }}</p>
+  }
+  <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Sending...' : 'Send report' }}</button>
+  <a class="st-btn" [routerLink]="['/projects', projectId(), 'daily-reports']">Cancel</a>
+</form>
