@@ -1,0 +1,144 @@
+<!-- kept when empty: it holds the same space as the template -->
+<div>
+    @if (isReadOnly()) {
+    <p class="st-note">Completed project is read-only.</p>
+    }
+</div>
+<div class="doc-bar">
+    <p class="st-meta" aria-live="polite">{{ documents().length }} {{ documents().length === 1 ? 'file' : 'files' }}</p>
+    @if (canUpload()) {
+    <button class="st-btn main mob-fab" type="button" id="upload" aria-label="Upload document" (click)="open()">
+        <svg width="24" height="24" aria-hidden="true">
+            <use href="assets/icons.svg#i-plus" />
+        </svg>
+        <span class="fab-label">Upload document</span>
+    </button>
+    } @else if (project() && !isReadOnly()) {
+    <p class="st-meta">Only project members can upload.</p>
+    }
+</div>
+
+@if (documents().length) {
+<div class="st-field search-select">
+    <label for="d-search">Search documents</label>
+    <div class="search-select-control">
+        <input class="st-input" id="d-search" type="text" role="combobox" aria-autocomplete="list"
+            aria-controls="d-search-list" [attr.aria-expanded]="listOpen()" autocomplete="off"
+            placeholder="Search by name" [value]="search()" (focus)="listOpen.set(true)"
+            (input)="type($any($event.target).value)" (keydown)="onKey($event)" (blur)="listOpen.set(false)" />
+        <button type="button" class="search-select-clear" aria-label="Clear selection" (click)="choose('')">×</button>
+        <span class="search-select-icon" aria-hidden="true">⌕</span>
+    </div>
+    <div class="search-select-options" id="d-search-list" role="listbox" [hidden]="!listOpen()">
+        @for (name of options(); track name; let i = $index) {
+        <!-- mousedown runs before the input's blur closes the list -->
+        <button type="button" role="option" [attr.data-active]="i === active() ? '' : null"
+            [attr.aria-selected]="name === search()" (mousedown)="$event.preventDefault()" (click)="choose(name)">{{
+            name }}</button>
+        } @empty {
+        <p class="search-select-empty">No matching documents</p>
+        }
+    </div>
+</div>
+}
+
+<div class="doc-list">
+    @if (loading()) {
+    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
+    } @else if (error()) {
+    <div class="st-state">
+        <b role="alert">{{ error() }}</b>
+        <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+    </div>
+    } @else if (!documents().length) {
+    <div class="st-state">
+        <b>{{ canUpload() ? 'No documents yet. Upload the first drawing or permit.' : 'No documents yet.' }}</b>
+    </div>
+    } @else if (!shown().length) {
+    <div class="st-state"><b>No document matches your search.</b></div>
+    } @else {
+    <div class="doc-head" aria-hidden="true"><span>Name</span><span>Category</span><span>Version</span><span>Uploaded</span></div>
+    <div class="stack">
+        @for (versions of shown(); track versions[0].name) {
+        <div class="st-card doc-group" [class.changed]="versions[0].id === changedId()">
+            <ng-container *ngTemplateOutlet="line; context: { $implicit: versions[0], older: versions.length - 1, top: true }" />
+            @if (versions.length > 1) {
+            <div class="doc-old" [id]="'old-' + versions[0].id" [hidden]="!expanded().has(versions[0].name)">
+                @for (old of versions.slice(1); track old.id) {
+                <ng-container *ngTemplateOutlet="line; context: { $implicit: old, older: 0, top: false }" />
+                }
+            </div>
+            }
+        </div>
+        }
+    </div>
+    }
+</div>
+
+<ng-template #line let-doc let-older="older" let-top="top">
+    <div class="doc-line">
+        <h3><a [href]="doc.fileUrl | fileUrl" target="_blank" rel="noopener"><span class="doc-name">{{ doc.name
+                    }}</span><span class="sr-only"> version {{ doc.version }} (opens in a new tab)</span></a></h3>
+        <p class="st-meta">
+            @if (top) {
+            <b class="doc-chip">{{ doc.category }}</b>
+            }
+            <span class="doc-ver">
+                <span class="doc-ver-text">Version {{ doc.version }}</span>
+                @if (older) {
+                <span class="doc-latest">
+                    <svg width="16" height="16" aria-hidden="true">
+                        <use href="assets/icons.svg#g-done" />
+                    </svg>Latest</span>
+                }
+            </span>
+        </p>
+        <p class="st-meta doc-upload">{{ doc.uploadedByName }}, {{ doc.uploadedAt | siteDate }}</p>
+        @if (older) {
+        <button class="doc-toggle" type="button" [attr.aria-expanded]="expanded().has(doc.name)"
+            [attr.aria-controls]="'old-' + doc.id"
+            [attr.aria-label]="older + (older === 1 ? ' older version of ' : ' older versions of ') + doc.name"
+            (click)="toggle(doc.name)">
+            <svg width="24" height="24" aria-hidden="true">
+                <use href="assets/icons.svg#i-chevron" />
+            </svg>
+        </button>
+        }
+    </div>
+</ng-template>
+
+<dialog #box class="st-sheet docs" aria-labelledby="upload-title">
+    <div class="sheet-head">
+        <h2 id="upload-title">Upload document</h2>
+        <button type="button" class="sheet-x" aria-label="Close" (click)="box.close()">×</button>
+    </div>
+    <form class="form sheet-form" [formGroup]="form" (ngSubmit)="upload()" novalidate>
+        <div class="sheet-body">
+            <div class="st-field">
+                <label for="d-cat">Category</label>
+                <select class="st-input" id="d-cat" formControlName="category">
+                    @for (category of categories; track category) {
+                    <option>{{ category }}</option>
+                    }
+                </select>
+            </div>
+            <div class="st-field">
+                <label for="d-file">File</label>
+                <input #picker class="st-input" id="d-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    (change)="pick(picker)" />
+                <button class="st-btn" type="button" id="take-photo" (click)="camera.click()">Take photo</button>
+                <input #camera type="file" accept="image/*" capture="environment" hidden (change)="pick(camera)" />
+                <p class="file-status" aria-live="polite">{{ fileStatus() }}</p>
+                @if (fileError()) {
+                <span class="err" role="alert">{{ fileError() }}</span>
+                }
+                <span class="hint">PDF, JPG, PNG or WebP. 2 MB at most.</span>
+            </div>
+        </div>
+        <div class="st-acts sheet-foot">
+            <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Uploading…' :
+                'Upload file' }}</button>
+            <button class="st-btn" type="button" (click)="box.close()">Cancel</button>
+        </div>
+    </form>
+</dialog>

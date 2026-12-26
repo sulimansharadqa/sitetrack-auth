@@ -1,0 +1,14 @@
+/* In a sheet the field is narrow already; on the page it needs a limit. */
+.search-select {
+    max-width: 420px;
+}
+
+/* The suggestions float over the list instead of pushing it down. */
+.search-select-options {
+    position: absolute;
+    top: 100%;
+    margin-top: 12px; /* clears the focus ring */
+    left: 0;
+    right: 0;
+    z-index: var(--st-z-bar);
+}
