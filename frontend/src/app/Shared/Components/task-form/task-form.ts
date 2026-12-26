@@ -35,6 +35,8 @@ export class TaskForm implements OnInit {
     return chosen ? this.members() : this.members().filter((m) => m.fullName.toLowerCase().includes(query));
   });
   saving = signal(false);
+  phaseOpen = signal(false);
+  phaseActive = signal(-1);
 
   form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(200)] }),
@@ -102,18 +104,70 @@ export class TaskForm implements OnInit {
   }
 
   dismiss() {
-    if (!this.keep()) this.box().nativeElement.close();
+    if (!this.keep()) this.slideOut();
   }
 
+  // Esc would close at once, so stop it and slide out instead.
   onCancel(event: Event) {
-    if (this.keep()) event.preventDefault();
+    event.preventDefault();
+    this.dismiss();
   }
 
   onBackdrop(event: MouseEvent) {
     const box = this.box().nativeElement;
     const r = box.getBoundingClientRect();
     const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-    if (event.target === box && outside && !this.form.dirty) box.close();
+    if (event.target === box && outside && !this.form.dirty) this.slideOut();
+  }
+
+  // The opening slide played backwards, then close.
+  private slideOut(then?: () => void) {
+    const box = this.box().nativeElement;
+    const side = !this.assignOnly() && matchMedia('(min-width: 1024px)').matches;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animation = box.animate(
+      { transform: ['none', side ? 'translateX(100%)' : 'translateY(100%)'] },
+      { duration: still ? 0 : 220, easing: 'cubic-bezier(.8, 0, .8, .2)', fill: 'forwards' },
+    );
+    animation.finished.then(() => {
+      box.close();
+      then?.();
+    });
+  }
+
+  matchingPhases() {
+    const query = this.form.controls.phase.value.trim().toLowerCase();
+    // A chosen phase still lists all of them.
+    const chosen = this.phases().some((p) => p.toLowerCase() === query);
+    return chosen ? this.phases() : this.phases().filter((p) => p.toLowerCase().includes(query));
+  }
+
+  typePhase() {
+    this.phaseOpen.set(true);
+    this.phaseActive.set(-1);
+  }
+
+  choosePhase(phase: string) {
+    this.form.controls.phase.setValue(phase);
+    this.form.markAsDirty();
+    this.phaseOpen.set(!phase);
+    this.phaseActive.set(-1);
+  }
+
+  onPhaseKey(event: KeyboardEvent) {
+    const list = this.matchingPhases();
+    if (event.key === 'Escape' && this.phaseOpen()) {
+      event.preventDefault();
+      this.phaseOpen.set(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.phaseOpen.set(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      if (list.length) this.phaseActive.set((this.phaseActive() + step + list.length) % list.length);
+    } else if (event.key === 'Enter' && this.phaseOpen() && list[this.phaseActive()]) {
+      event.preventDefault();
+      this.choosePhase(list[this.phaseActive()]);
+    }
   }
 
   submit() {
@@ -146,7 +200,7 @@ export class TaskForm implements OnInit {
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.toast.success('Task saved.');
-        this.saved.emit();
+        this.slideOut(() => this.saved.emit());
       },
       error: (error) => {
         applyServerErrors(this.form, error);

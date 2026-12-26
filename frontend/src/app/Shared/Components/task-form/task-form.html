@@ -18,13 +18,28 @@
             </div>
             <div class="st-field"><label for="t-desc">Description</label><textarea class="st-input" id="t-desc"
                     formControlName="description" maxlength="2000"></textarea></div>
-            <div class="st-field"><label for="t-phase">Phase</label><input class="st-input" id="t-phase"
-                    formControlName="phase" list="t-phases" maxlength="100" /></div>
-            <datalist id="t-phases">
-                @for (phase of phases(); track phase) {
-                <option [value]="phase"></option>
-                }
-            </datalist>
+            <div class="st-field search-select">
+                <label for="t-phase">Phase</label>
+                <div class="search-select-control">
+                    <input class="st-input" id="t-phase" type="text" role="combobox" aria-autocomplete="list"
+                        aria-controls="t-phase-list" [attr.aria-expanded]="phaseOpen()" autocomplete="off"
+                        placeholder="Search or type a new phase" maxlength="100" formControlName="phase"
+                        (focus)="phaseOpen.set(true)" (input)="typePhase()" (keydown)="onPhaseKey($event)"
+                        (blur)="phaseOpen.set(false)" />
+                    <button type="button" class="search-select-clear" aria-label="Clear selection"
+                        (click)="choosePhase('')">×</button>
+                    <span class="search-select-icon" aria-hidden="true">⌕</span>
+                </div>
+                <div class="search-select-options" id="t-phase-list" role="listbox" [hidden]="!phaseOpen()">
+                    @for (phase of matchingPhases(); track phase; let i = $index) {
+                    <button type="button" role="option" [attr.data-active]="i === phaseActive() ? '' : null"
+                        [attr.aria-selected]="phase === form.controls.phase.value"
+                        (mousedown)="$event.preventDefault()" (click)="choosePhase(phase)">{{ phase }}</button>
+                    } @empty {
+                    <p class="search-select-empty">New phase, it will be added</p>
+                    }
+                </div>
+            </div>
             }
             <div class="st-field search-select">
                 <label for="t-assignee">Assignee</label>
