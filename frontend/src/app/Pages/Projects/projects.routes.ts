@@ -14,9 +14,10 @@ export const projectRoutes: Routes = [
         component: ProjectLayout,
         children: [
             { path: '', pathMatch: 'full', redirectTo: 'overview' },
-            { path: 'overview', data: { back: '/projects' }, loadComponent: () => import('./project-overview/project-overview').then((m) => m.ProjectOverview) },
-            { path: 'tasks', title: 'Tasks', data: { back: '/projects' }, loadComponent: () => import('../Tasks/task-list/task-list').then((m) => m.TaskList) },
-            { path: 'board', title: 'Board', data: { back: '/projects' }, loadComponent: () => import('../Tasks/task-board/task-board').then((m) => m.TaskBoard) },
+            { path: 'overview', loadComponent: () => import('./project-overview/project-overview').then((m) => m.ProjectOverview) },
+            { path: 'tasks', loadComponent: () => import('../Tasks/task-list/task-list').then((m) => m.TaskList) },
+            { path: 'board', loadComponent: () => import('../Tasks/task-board/task-board').then((m) => m.TaskBoard) },
+            { path: 'documents', title: 'Documents', data: { back: '/projects' }, loadComponent: () => import('./documents/documents').then((m) => m.Documents) },
             { path: 'daily-reports', loadChildren: () => import('../DailyReports/daily-reports.routes').then((m) => m.dailyReportRoutes) },
             { path: 'snags', loadChildren: () => import('../Snags/snags.routes').then((m) => m.snagRoutes) },
             { path: 'members', loadChildren: () => import('./members.routes').then((m) => m.memberRoutes) },
