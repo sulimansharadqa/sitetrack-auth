@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
+import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ChangePasswordDto, CreateUserDto, RoleDto, UpdateProfileDto, UserDto, UserLookupDto } from '../../Models/user';
 
@@ -8,8 +9,11 @@ export class UserService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/Users`;
 
+  // Shared with the layout so the side bar updates as soon as the photo changes.
+  readonly photoUrl = signal<string | null>(null);
+
   getMe() {
-    return this.http.get<UserDto>(`${this.baseUrl}/me`);
+    return this.http.get<UserDto>(`${this.baseUrl}/me`).pipe(tap((me) => this.photoUrl.set(me.photoUrl)));
   }
 
   getAll() {
@@ -35,7 +39,9 @@ export class UserService {
   uploadPhoto(file: File) {
     const data = new FormData();
     data.append('photo', file);
-    return this.http.post<UserDto>(`${this.baseUrl}/me/profile/photo`, data);
+    return this.http
+      .post<UserDto>(`${this.baseUrl}/me/profile/photo`, data)
+      .pipe(tap((me) => this.photoUrl.set(me.photoUrl)));
   }
 
   changePassword(body: ChangePasswordDto) {

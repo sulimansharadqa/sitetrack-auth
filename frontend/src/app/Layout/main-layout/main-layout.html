@@ -27,7 +27,11 @@
     }
     <div class="side-foot">
         <a class="foot-profile" routerLink="/profile">
+            @if (users.photoUrl(); as photo) {
+            <img class="avatar-img" [src]="photo | fileUrl" alt="" (error)="users.photoUrl.set(null)" />
+            } @else {
             <span class="st-avatar" aria-hidden="true">{{ initials() }}</span>
+            }
             <span class="foot-who"><b>{{ auth.fullName() }}</b><small>{{ auth.role() }}</small></span>
         </a>
         <button type="button" class="signout" aria-label="Sign out" title="Sign out" (click)="auth.logout()">
@@ -54,7 +58,11 @@
     }
     <h1>{{ title() }}</h1>
     <a class="foot-profile top-profile" routerLink="/profile" aria-label="Profile">
+        @if (users.photoUrl(); as photo) {
+        <img class="avatar-img" [src]="photo | fileUrl" alt="" (error)="users.photoUrl.set(null)" />
+        } @else {
         <span class="st-avatar" aria-hidden="true">{{ initials() }}</span>
+        }
     </a>
 </header>
 
