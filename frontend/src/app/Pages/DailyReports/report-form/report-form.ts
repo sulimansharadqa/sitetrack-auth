@@ -6,11 +6,12 @@ import { applyServerErrors, errorMessage } from '../../../Core/Services/api-erro
 import { DailyReportService } from '../../../Core/Services/daily-report-service';
 import { ToastService } from '../../../Core/Services/toast-service';
 import { PhotoPicker } from '../../../Shared/Components/photo-picker/photo-picker';
+import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date());
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, PhotoPicker],
+  imports: [ReactiveFormsModule, RouterLink, PhotoPicker, SiteDatePipe],
   selector: 'app-report-form',
   styleUrl: './report-form.css',
   templateUrl: './report-form.html',
@@ -25,6 +26,8 @@ export class ReportForm {
   error = signal('');
   private photos: File[] = [];
   maxDate = today();
+  editDate = signal(false);
+  weathers = ['Sunny', 'Cloudy', 'Rainy', 'Windy', 'Hot', 'Cold'];
 
   form = new FormGroup({
     reportDate: new FormControl(today(), { nonNullable: true, validators: [Validators.required] }),
@@ -36,6 +39,11 @@ export class ReportForm {
 
   setPhotos(files: File[]) {
     this.photos = files;
+  }
+
+  step(by: number) {
+    const workers = this.form.controls.workersCount;
+    workers.setValue(Math.max(1, Number(workers.value) + by));
   }
 
   submit() {

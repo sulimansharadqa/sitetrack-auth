@@ -1,26 +1,54 @@
-<form class="form box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <h2>Daily report</h2>
-  <div class="st-field"><label for="r-date">Date</label><input class="st-input" id="r-date" type="date" formControlName="reportDate" [max]="maxDate" /></div>
+  <p class="st-meta">Your project manager reads this today.</p>
   <div class="st-field">
-    <label for="r-weather">Weather</label>
-    <select class="st-input" id="r-weather" formControlName="weather">
-      <option>Sunny</option><option>Cloudy</option><option>Rainy</option><option>Windy</option><option>Hot</option><option>Cold</option>
-    </select>
+    <label for="r-date">Date</label>
+    @if (editDate()) {
+      <input class="st-input" id="r-date" type="date" formControlName="reportDate" [max]="maxDate" />
+    } @else {
+      <div class="datebar">
+        <b>{{ form.controls.reportDate.value === maxDate ? 'Today, ' : '' }}{{ form.controls.reportDate.value | siteDate }}</b>
+        <button type="button" class="st-btn" id="r-date" (click)="editDate.set(true)">Change</button>
+      </div>
+    }
   </div>
-  <div class="st-field"><label for="r-workers">Workers on site</label><input class="st-input" id="r-workers" type="number" min="1" inputmode="numeric" formControlName="workersCount" /></div>
   <div class="st-field">
-    <label for="r-work">Work done (10 characters or more)</label><textarea class="st-input" id="r-work" rows="4" formControlName="workDone"></textarea>
+    <label id="r-weather">Weather</label>
+    <div class="seg" role="radiogroup" aria-labelledby="r-weather">
+      @for (w of weathers; track w) {
+        <label><input type="radio" [value]="w" formControlName="weather" /><span>{{ w }}</span></label>
+      }
+    </div>
+  </div>
+  <div class="st-field">
+    <label for="r-workers">Workers on site</label>
+    <div class="st-stepper">
+      <button type="button" class="st-btn sq" aria-label="Fewer workers" (click)="step(-1)">−</button>
+      <input class="st-input" id="r-workers" type="number" min="1" inputmode="numeric" formControlName="workersCount" />
+      <button type="button" class="st-btn sq" aria-label="More workers" (click)="step(1)">+</button>
+    </div>
+  </div>
+  <div class="st-field">
+    <label for="r-work">Work done</label><textarea class="st-input" id="r-work" rows="4" formControlName="workDone"></textarea>
+    <span class="hint">At least 10 characters.</span>
     @if (form.controls.workDone.touched && form.controls.workDone.invalid) {
       <span class="err">Describe the work in 10 to 4000 characters.</span>
     }
   </div>
-  <div class="st-field"><label for="r-problems">Problems (optional)</label><textarea class="st-input" id="r-problems" rows="3" formControlName="problems"></textarea></div>
+  <details class="more">
+    <summary>Problems (optional)</summary>
+    <div class="st-field"><label for="r-problems">Problems</label><textarea class="st-input" id="r-problems" rows="3" formControlName="problems"></textarea></div>
+  </details>
 
-  <app-photo-picker label="Photos" [max]="6" (filesChange)="setPhotos($event)" />
+  <app-photo-picker label="Photos (1 to 6 required)" [max]="6" (filesChange)="setPhotos($event)" />
 
   @if (error()) {
     <p class="formerr" role="alert">{{ error() }}</p>
   }
-  <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Sending...' : 'Send report' }}</button>
-  <a class="st-btn" [routerLink]="['/projects', projectId(), 'daily-reports']">Cancel</a>
+  <div class="sticky-bar">
+    <div class="st-acts">
+      <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Sending...' : 'Send report' }}</button>
+      <a class="st-btn quiet" [routerLink]="['/projects', projectId(), 'daily-reports']">Cancel</a>
+    </div>
+  </div>
 </form>
