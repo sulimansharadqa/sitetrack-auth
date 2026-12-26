@@ -1,0 +1,47 @@
+<h1>Projects</h1>
+<form class="filters" [formGroup]="filters" (ngSubmit)="load(1)">
+    <input class="st-input" type="search" formControlName="search" placeholder="Search name or code"
+        aria-label="Search" />
+    <select class="st-input" formControlName="status" aria-label="Status">
+        <option value="">All statuses</option>
+        <option value="Planning">Planning</option>
+        <option value="Active">Active</option>
+        <option value="OnHold">On hold</option>
+        <option value="Completed">Completed</option>
+    </select>
+    <select class="st-input" formControlName="sortBy" aria-label="Sort by">
+        <option value="endDate">Sort by end date</option>
+        <option value="progress">Sort by progress</option>
+    </select>
+    <label class="check"><input type="checkbox" formControlName="sortDesc" /> Descending</label>
+    <button type="submit" class="st-btn">Apply</button>
+</form>
+
+<div class="row between">
+    <p class="st-meta" role="status">{{ totalCount() }} projects</p>
+    @if (canCreate()) {
+    <a class="st-btn main" routerLink="/projects/new">New project</a>
+    }
+</div>
+
+@if (loading()) {
+<p role="status">Loading projects...</p>
+} @else if (error()) {
+<p class="formerr" role="alert">{{ error() }}</p>
+} @else {
+<div class="cards">
+    @for (project of projects(); track project.id) {
+    <a class="st-card" [routerLink]="['/projects', project.id]">
+        <span class="st-tab"><span class="st-tab-label">{{ project.status | enumLabel }}</span></span>
+        <h3>{{ project.name }}</h3>
+        <p class="st-meta">{{ project.code }}, {{ project.clientName }}</p>
+        <p class="st-meta">{{ project.managerName }}, ends {{ project.plannedEndDate | siteDate }}</p>
+        <progress max="100" [value]="project.progressPercent"></progress>
+        <p class="st-meta">{{ project.progressPercent }}% of tasks done</p>
+    </a>
+    } @empty {
+    <p>No projects found.</p>
+    }
+</div>
+<app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" (pageChange)="load($event)" />
+}
