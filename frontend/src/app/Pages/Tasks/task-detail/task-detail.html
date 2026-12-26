@@ -1,0 +1,63 @@
+@if (error()) {
+<p class="formerr" role="alert">{{ error() }}</p>
+}
+@if (task(); as t) {
+<article class="st-card detail">
+    <span class="st-tab"><span class="st-tab-label">{{ t.status | enumLabel }}</span></span>
+    <h1 class="task-title">{{ t.title }}</h1>
+    <p>{{ t.description }}</p>
+    @if (t.returnReason) {
+    <p class="st-note blocked"><b>Reason:</b> {{ t.returnReason }}</p>
+    }
+    <dl class="facts">
+        <dt>Project</dt>
+        <dd><a [routerLink]="['/projects', t.projectId]">{{ t.projectName }}</a></dd>
+        <dt>Phase</dt>
+        <dd>{{ t.phase }}</dd>
+        <dt>Assignee</dt>
+        <dd>{{ t.assigneeName }}</dd>
+        <dt>Priority</dt>
+        <dd>{{ t.priority }}</dd>
+        <dt>Start</dt>
+        <dd>{{ t.startDate | siteDate }}</dd>
+        <dt>Due</dt>
+        <dd class="st-due" [class.late]="t.isOverdue">{{ t.dueDate | siteDate }} {{ t.isOverdue ? '(late)' : '' }}</dd>
+        @if (t.completedAt) {
+        <dt>Completed</dt>
+        <dd>{{ t.completedAt | siteDate: true }}</dd>
+        }
+    </dl>
+    @if (isReadOnly()) {
+    <p class="st-note">Completed project is read-only.</p>
+    }
+    <div class="st-acts">
+        @for (action of actions(); track action) {
+        <button type="button" class="st-btn" [class.main]="action !== 'Block'" [disabled]="busy()"
+            (click)="run(action)">{{ action | enumLabel }}</button>
+        }
+        @if (canEdit()) {
+        <button type="button" class="st-btn desk" (click)="editOpen.set(true)">Edit task</button>
+        <button type="button" class="st-btn desk warn" (click)="remove()">Delete task</button>
+        }
+    </div>
+</article>
+
+<app-dialog [title]="(reasonFor() | enumLabel) + ' task'" [open]="!!reasonFor()" (closed)="reasonFor.set(null)">
+    <form class="form" [formGroup]="reason" (ngSubmit)="sendReason()">
+        <div class="st-field">
+            <label for="reason">Reason</label><textarea class="st-input" id="reason" rows="3"
+                formControlName="text"></textarea>
+            @if (reason.controls.text.touched && reason.controls.text.invalid) {
+            <span class="err">Write a reason (up to 1000 characters).</span>
+            }
+        </div>
+        <button class="st-btn main wide" type="submit" [disabled]="busy()">Send</button>
+    </form>
+</app-dialog>
+
+@if (editOpen()) {
+<app-dialog title="Edit task" [open]="true" (closed)="editOpen.set(false)">
+    <app-task-form [projectId]="t.projectId" [task]="t" (saved)="onSaved()" />
+</app-dialog>
+}
+}
