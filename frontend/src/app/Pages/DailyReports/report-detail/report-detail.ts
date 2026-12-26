@@ -22,6 +22,10 @@ export class ReportDetail implements OnInit {
   error = signal('');
   openPhoto = signal('');
 
+  weekday(date: string) {
+    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Amman', weekday: 'long' }).format(new Date(date));
+  }
+
   ngOnInit(): void {
     this.reportService.getById(Number(this.projectId()), Number(this.reportId())).subscribe({
       next: (report) => this.report.set(report),

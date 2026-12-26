@@ -3,24 +3,30 @@
   <p class="formerr" role="alert">{{ error() }}</p>
 }
 @if (report(); as r) {
-  <article class="st-card detail">
-    <h1>{{ r.reportDate | siteDate }}</h1>
-    <p class="st-meta">{{ r.authorName }}, sent {{ r.createdAt | siteDate: true }}</p>
+  <article class="rd stack">
+    <p class="crumb"><a [routerLink]="['/projects', projectId(), 'overview']">{{ r.projectName }}</a></p>
+    <h2>{{ weekday(r.reportDate) }} {{ r.reportDate | siteDate }}</h2>
     <dl class="facts">
       <dt>Weather</dt><dd>{{ r.weather }}</dd>
       <dt>Workers</dt><dd>{{ r.workersCount }}</dd>
+      <dt>Sent by</dt><dd>{{ r.authorName }}</dd>
     </dl>
-    <h2 class="mini-h">Work done</h2>
+    <h3 class="mini-h">Work done</h3>
     <p>{{ r.workDone }}</p>
+    <h3 class="mini-h">Problems</h3>
     @if (r.problems) {
-      <h2 class="mini-h">Problems</h2>
-      <p>{{ r.problems }}</p>
+      <div class="st-note blocked"><b><svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-alert" /></svg> Problem reported</b><p>{{ r.problems }}</p></div>
+    } @else {
+      <p class="none">None reported.</p>
     }
-    <div class="photo-row">
+    <h3 class="mini-h">Photos</h3>
+    <div class="thumbs">
       @for (url of r.photoUrls; track url; let i = $index) {
-        <button type="button" class="st-btn" (click)="openPhoto.set(url)">
-          <img [src]="url | fileUrl" [alt]="'Photo ' + (i + 1)" />
+        <button type="button" class="st-photo" (click)="openPhoto.set(url)">
+          <img [src]="url | fileUrl" [alt]="'Open photo ' + (i + 1)" />
         </button>
+      } @empty {
+        <p class="none">No photos.</p>
       }
     </div>
   </article>

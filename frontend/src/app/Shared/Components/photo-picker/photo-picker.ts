@@ -21,6 +21,7 @@ export class PhotoPicker {
   readonly max = input(1);
   readonly filesChange = output<File[]>();
 
+  readonly inputId = 'photos-' + Math.random().toString(36).slice(2);
   photos = signal<Photo[]>([]);
   busy = signal(false);
 
