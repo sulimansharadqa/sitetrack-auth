@@ -75,6 +75,22 @@ export class MainLayout {
     ),
   );
 
+  private url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.router.url.split(/[?#]/)[0]),
+    ),
+    { requireSync: true },
+  );
+
+  isCurrent(link: string) {
+    const url = this.url();
+    // A single task belongs to Projects, which its URL does not show.
+    if (link === '/projects' && /^\/tasks\/\d/.test(url)) return true;
+    return url === link || url.startsWith(link + '/');
+  }
+
   items = computed<NavItem[]>(() => {
     const projects = { label: 'Projects', url: '/projects', icon: 'i-proj' };
     const alerts = { label: 'Alerts', url: '/notifications', icon: 'i-bell' };
