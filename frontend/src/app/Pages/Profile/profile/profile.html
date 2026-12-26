@@ -1,0 +1,94 @@
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+@if (me(); as user) {
+  <div class="profile">
+    <header class="head">
+      <div class="avatar">
+        @if (user.photoUrl) {
+          <img class="avatar-circle" [src]="user.photoUrl | fileUrl" alt="Profile photo" />
+        } @else {
+          <span class="avatar-circle">{{ user.fullName.charAt(0) }}{{ user.fullName.split(' ')[1]?.charAt(0) }}</span>
+        }
+        <button type="button" class="cam" aria-label="Change photo" (click)="menuOpen.set(true)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+            <path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+      </div>
+      <div>
+        <h2>{{ user.fullName }}</h2>
+        <p>{{ user.email }}, {{ user.role }}</p>
+      </div>
+    </header>
+
+    <form class="box" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>Your details <small>All fields required</small></h2>
+      <div class="grid">
+        <div class="st-field">
+          <label for="fullName">Full name</label>
+          <input class="st-input" id="fullName" formControlName="fullName" />
+        </div>
+        <div class="st-field">
+          <label for="jobTitle">Job title</label>
+          <input class="st-input" id="jobTitle" formControlName="jobTitle" />
+        </div>
+        <div class="st-field">
+          <label for="phoneNumber">Phone</label>
+          <input class="st-input" id="phoneNumber" formControlName="phoneNumber" />
+        </div>
+        <div class="st-field">
+          <label for="email">Email</label>
+          <input class="st-input" id="email" type="email" formControlName="email" />
+          <small>You sign in with this email.</small>
+          @if (form.controls.email.errors?.['server']; as message) {
+            <span class="err">{{ message }}</span>
+          }
+        </div>
+      </div>
+      <button class="st-btn main wide" type="submit" [disabled]="saving()">Save profile</button>
+    </form>
+
+    <form class="box" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <h2>Change password</h2>
+      <div class="st-field">
+        <label for="currentPassword">Current password</label>
+        <input class="st-input" id="currentPassword" [type]="show.checked ? 'text' : 'password'"
+               formControlName="currentPassword" autocomplete="current-password" />
+      </div>
+      <div class="st-field">
+        <label for="newPassword">New password</label>
+        <input class="st-input" id="newPassword" [type]="show.checked ? 'text' : 'password'"
+               formControlName="newPassword" autocomplete="new-password" />
+        <small>At least 8 characters.</small>
+      </div>
+      <div class="st-field">
+        <label for="confirmNewPassword">Confirm new password</label>
+        <input class="st-input" id="confirmNewPassword" [type]="show.checked ? 'text' : 'password'"
+               formControlName="confirmNewPassword" autocomplete="new-password" />
+      </div>
+      <label class="check">
+        <input #show type="checkbox" (change)="0" /> Show passwords
+      </label>
+      <button class="st-btn wide outline" type="submit">Change password</button>
+    </form>
+  </div>
+}
+
+<input #upload type="file" accept="image/*" hidden (change)="pickFile($event)" />
+
+<app-dialog title="Profile photo" [open]="menuOpen()" (closed)="menuOpen.set(false)">
+  <div class="choices">
+    <button type="button" class="st-btn wide" (click)="menuOpen.set(false); upload.click()">Upload photo</button>
+    <button type="button" class="st-btn wide" (click)="openCamera()">Take photo with camera</button>
+    <button type="button" class="st-btn wide" (click)="menuOpen.set(false)">Cancel</button>
+  </div>
+</app-dialog>
+
+<app-dialog title="Take photo" [open]="cameraOpen()" (closed)="closeCamera()">
+  <div class="choices">
+    <video #video class="preview" autoplay playsinline [muted]="true" [srcObject]="stream()"></video>
+    <button type="button" class="st-btn main wide" [disabled]="!stream()" (click)="capture(video)">Take photo</button>
+    <button type="button" class="st-btn wide" (click)="closeCamera()">Cancel</button>
+  </div>
+</app-dialog>
