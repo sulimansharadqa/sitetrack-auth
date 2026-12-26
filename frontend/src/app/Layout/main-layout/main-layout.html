@@ -48,9 +48,10 @@
             <use href="assets/icons.svg#i-back" />
         </svg>
     </a>
-    }
+    } @else {
     <a class="brandlink home-link" routerLink="/" aria-label="Home"><img src="assets/brand/favicon.svg" alt="" width="34"
             height="34" /></a>
+    }
     <h1>{{ title() }}</h1>
     <a class="foot-profile top-profile" routerLink="/profile" aria-label="Profile">
         <span class="st-avatar" aria-hidden="true">{{ initials() }}</span>
