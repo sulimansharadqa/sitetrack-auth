@@ -1,0 +1,17 @@
+<div class="st-field">
+  <label>{{ label() }} ({{ photos().length }} of {{ max() }})</label>
+  @if (photos().length < max()) {
+    <input class="st-input" type="file" accept="image/*" capture="environment" [multiple]="max() > 1" (change)="pick($event)" />
+  }
+  @if (busy()) {
+    <span role="status">Preparing photo...</span>
+  }
+  <div class="photo-row">
+    @for (photo of photos(); track photo.preview; let i = $index) {
+      <figure>
+        <img [src]="photo.preview" alt="Selected photo" />
+        <button type="button" class="st-btn desk" (click)="remove(i)">Remove</button>
+      </figure>
+    }
+  </div>
+</div>
