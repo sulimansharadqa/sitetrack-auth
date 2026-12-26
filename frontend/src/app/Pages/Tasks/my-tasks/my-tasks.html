@@ -1,24 +1,65 @@
-<h1>My tasks</h1>
-@if (loading()) {
-<p role="status">Loading...</p>
-}
-@if (error()) {
-<p class="formerr" role="alert">{{ error() }}</p>
-}
-@for (group of groups(); track group.name) {
-<h2 class="mini-h">{{ group.name }} ({{ group.tasks.length }})</h2>
-<div class="cards">
-    @for (task of group.tasks; track task.id) {
-    <a class="st-card" [routerLink]="['/tasks', task.id]">
-        <span class="st-tab"><span class="st-tab-label">{{ task.status | enumLabel }}</span></span>
-        <h3>{{ task.title }}</h3>
-        <p class="st-meta">{{ task.projectName }}, {{ task.commentsCount }} comments</p>
-        <p class="st-due" [class.late]="task.isOverdue">Due {{ task.dueDate | siteDate }}</p>
-    </a>
+<div>
+    @if (loading()) {
+    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
+    } @else if (error()) {
+    <div class="st-state">
+        <b role="alert">{{ error() }}</b>
+        <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+    </div>
+    } @else {
+    @if (tasks().length) {
+    <details class="box fold" open>
+        <summary>
+            <h2>Tasks</h2>
+        </summary>
+        @if (first(); as task) {
+        <section class="stack">
+            <h3 class="mini-h">Do this first</h3>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: true }" />
+        </section>
+        }
+        @for (group of groups(); track group.name) {
+        <details class="fold" [open]="group.open">
+            <summary class="mini-h">{{ group.name }} ({{ group.tasks.length }})</summary>
+            <div class="cards">
+                @for (task of group.tasks; track task.id) {
+                <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: false }" />
+                }
+            </div>
+        </details>
+        }
+    </details>
+    }
+    @if (!openTasks().length) {
+    <div class="st-state">
+        <b>{{ tasks().length ? 'Nothing assigned to you.' : 'No tasks assigned to you yet.' }}</b>
+        <p>{{ tasks().length ? 'New tasks show up here.' : 'Your manager assigns tasks.' }} Check
+            <a routerLink="/projects">your projects</a>.
+        </p>
+    </div>
+    }
     }
 </div>
-} @empty {
-@if (!loading()) {
-<p>You have no tasks.</p>
-}
-}
+
+<ng-template #card let-task let-first="first">
+    <article class="st-card tap" [class.flagged]="first">
+        <span class="st-tab" [class]="tabs[asTask(task).status].css">
+            <svg width="16" height="16" aria-hidden="true">
+                <use [attr.href]="'assets/icons.svg#' + tabs[asTask(task).status].icon" />
+            </svg>
+            <span class="st-tab-label">{{ task.status | enumLabel }}</span>
+        </span>
+        @if (first) {
+        <h3>{{ task.title }}</h3>
+        } @else {
+        <a [routerLink]="['/tasks', task.id]">
+            <h3>{{ task.title }}</h3>
+        </a>
+        }
+        <p class="st-meta">{{ task.projectName }}{{ comments(task.commentsCount) }}</p>
+        <p class="st-due" [class.late]="task.isOverdue">{{ due(task.dueDate, task.status) }}</p>
+        @if (first) {
+        <a class="st-btn main wide" [routerLink]="['/tasks', task.id]">Open task</a>
+        }
+    </article>
+</ng-template>
