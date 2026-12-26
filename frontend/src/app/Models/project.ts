@@ -1,3 +1,5 @@
+import { SnagSeverity, SnagStatus } from './snag';
+
 export type ProjectStatus = 'Planning' | 'Active' | 'OnHold' | 'Completed';
 
 export interface ProjectListItem {
@@ -20,8 +22,16 @@ export interface ProjectListItem {
 
 export interface ProjectDetail extends ProjectListItem {
     members: { userId: number; fullName: string; jobTitle: string; projectRole: string; photoUrl: string | null }[];
-    latestDailyReports: { id: number; reportDate: string; authorName: string; workDone: string }[];
-    openSnags: { id: number; title: string; severity: string; status: string }[];
+    latestDailyReports: { id: number; reportDate: string; authorName: string; workDone: string; problems: string | null }[];
+    openSnags: {
+        id: number;
+        title: string;
+        location: string;
+        severity: SnagSeverity;
+        status: SnagStatus;
+        assignedToName: string | null;
+        dueDate: string | null;
+    }[];
 }
 
 export interface CreateProjectDto {
@@ -45,4 +55,5 @@ export interface ProjectQuery {
     status: string;
     sortBy: string;
     sortDesc: boolean;
+    managerId: number | null;
 }

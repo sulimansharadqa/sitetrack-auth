@@ -1,0 +1,204 @@
+@if (error()) {
+<p class="formerr" role="alert">{{ error() }}</p>
+}
+
+@if (project(); as p) {
+<section class="box ov-hero">
+    <span class="st-tab" [class]="tabs[p.status].css">
+        <svg width="16" height="16" aria-hidden="true">
+            <use [attr.href]="'assets/icons.svg#' + tabs[p.status].icon" />
+        </svg>
+        <span class="st-tab-label">{{ p.status | enumLabel }}</span>
+    </span>
+    <div class="proj-head">
+        <h2 class="proj-name">{{ p.name }}</h2>
+        @if (isOwner() && !isReadOnly()) {
+        <details class="proj-menu">
+            <summary class="proj-menu-btn" aria-label="Manage project">
+                <svg width="22" height="22" aria-hidden="true">
+                    <use href="assets/icons.svg#i-more-v" />
+                </svg>
+            </summary>
+            <div class="proj-menu-pop">
+                <a class="proj-menu-item" [routerLink]="['/projects', p.id, 'edit']">
+                    <svg width="18" height="18" aria-hidden="true">
+                        <use href="assets/icons.svg#i-edit" />
+                    </svg>
+                    <span>Edit details</span>
+                </a>
+                <div class="proj-status">
+                    @for (status of nextStatuses(); track status) {
+                    <button type="button" class="proj-menu-item" (click)="changeStatus(status)">
+                        Set {{ status | enumLabel }}
+                    </button>
+                    }
+                </div>
+                <label class="proj-menu-item">
+                    <svg width="18" height="18" aria-hidden="true">
+                        <use href="assets/icons.svg#i-camera" />
+                    </svg>
+                    <span>Change cover photo</span>
+                    <input class="file-hidden" type="file" accept="image/*" (change)="changeCover($event)" />
+                </label>
+                @if (p.coverPhotoUrl) {
+                <button type="button" class="proj-menu-item" (click)="removeCover()">Remove cover photo</button>
+                }
+                @if (auth.isAdmin()) {
+                <button type="button" class="proj-menu-item warn" (click)="deleteProject()">
+                    <svg width="18" height="18" aria-hidden="true">
+                        <use href="assets/icons.svg#i-trash" />
+                    </svg>
+                    <span>Delete project</span>
+                </button>
+                }
+            </div>
+        </details>
+        }
+    </div>
+    <p class="st-meta">{{ p.location }}</p>
+    @if (isOwner()) {
+    <div class="stack" aria-live="polite">
+        <h3 class="mini-h plain">Needs you</h3>
+        @if (tasksFailed()) {
+        <p>Task counts could not be loaded.</p>
+        }
+        <ul class="needs">
+            @for (item of needs(); track item.label) {
+            <li>
+                <a [class.late]="item.late" [routerLink]="['/projects', p.id, item.tab]" [queryParams]="item.query">
+                    {{ item.label }}
+                </a>
+            </li>
+            } @empty {
+            <li>Nothing waiting.</li>
+            }
+        </ul>
+        @if (reviewCount()) {
+        <div class="st-acts needs-next">
+            <a class="st-btn main" [routerLink]="['/projects', p.id, 'tasks']" [queryParams]="{ status: 'InReview' }">
+                Review {{ reviewCount() }} {{ reviewCount() === 1 ? 'task' : 'tasks' }}
+            </a>
+        </div>
+        }
+    </div>
+    }
+    <div class="st-meter" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100"
+        [attr.aria-valuenow]="p.progressPercent">
+        <span [style.width.%]="p.progressPercent"></span>
+    </div>
+    <p>{{ p.progressPercent }}% done ({{ p.doneTasksCount }} of {{ p.totalTasksCount }} tasks)</p>
+    @if (p.status !== 'Completed') {
+    <p class="timeleft">{{ timeLeft(p.plannedEndDate) }}</p>
+    } @else {
+    <p class="st-note">Completed project is read-only.</p>
+    }
+    @if (p.coverPhotoUrl) {
+    <img class="cover small" [src]="p.coverPhotoUrl | fileUrl" [alt]="'Cover photo of ' + p.name" />
+    }
+</section>
+
+<div class="two ov">
+    <div>
+        <section class="stack">
+            <div class="row head">
+                <h2 class="mini-h">Open snags ({{ p.openSnags.length }})</h2>
+                <a class="link" [routerLink]="['/projects', p.id, 'snags']">All snags</a>
+            </div>
+            <div>
+                @for (snag of p.openSnags; track snag.id) {
+                <a class="st-card" [routerLink]="['/projects', p.id, 'snags', snag.id]">
+                    <span class="st-tab" [class]="snag.status.toLowerCase()">
+                        <svg width="16" height="16" aria-hidden="true">
+                            <use [attr.href]="'assets/icons.svg#g-s-' + snag.status.toLowerCase()" />
+                        </svg>
+                        <span class="st-tab-label">{{ snag.status }}</span>
+                    </span>
+                    <h3>{{ snag.title }}</h3>
+                    <p class="snag-sev">
+                        <span class="st-sev" [class]="snag.severity.toLowerCase()">
+                            <svg width="20" height="20" aria-hidden="true">
+                                <use [attr.href]="'assets/icons.svg#' + severityIcons[snag.severity]" />
+                            </svg>
+                            <span class="st-sev-label">{{ snag.severity }}</span>
+                        </span>
+                    </p>
+                    <p class="st-meta snag-meta">
+                        {{ snag.location }} · {{ snag.assignedToName ?? 'Not assigned' }}
+                        @if (snag.dueDate) {
+                        · <span class="st-due">{{ snagDue(snag.dueDate) }}</span>
+                        }
+                    </p>
+                </a>
+                } @empty {
+                <p>No open snags.</p>
+                }
+            </div>
+        </section>
+
+        <section class="stack">
+            <div class="row head">
+                <h2 class="mini-h">Latest reports</h2>
+                <a class="link" [routerLink]="['/projects', p.id, 'daily-reports']">All reports</a>
+            </div>
+            <div>
+                @for (report of p.latestDailyReports; track report.id) {
+                <a class="st-card" [routerLink]="['/projects', p.id, 'daily-reports', report.id]">
+                    <h3>{{ reportDay(report.reportDate) }}</h3>
+                    <p class="clamp">{{ report.workDone }}</p>
+                    @if (report.problems) {
+                    <p class="clamp"><b>Problem:</b> {{ report.problems }}</p>
+                    }
+                    <p class="st-meta">{{ report.authorName }}</p>
+                </a>
+                } @empty {
+                <p>No reports yet.</p>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="box">
+            <div class="row head">
+                <h2 class="mini-h plain">Team ({{ p.members.length }})</h2>
+                <a class="link" [routerLink]="['/projects', p.id, 'members']">All members</a>
+            </div>
+            <ul class="people">
+                @for (member of p.members; track member.userId) {
+                <li>
+                    <span class="st-avatar" aria-hidden="true">{{ initials(member.fullName) }}</span>
+                    <span>
+                        <span class="person-name">{{ member.fullName }}</span>
+                        <small class="person-role">{{ member.jobTitle }}</small>
+                    </span>
+                </li>
+                }
+            </ul>
+        </section>
+
+        <details class="box fold" open>
+            <summary>
+                <h2>Project details</h2>
+            </summary>
+            <dl class="facts">
+                <dt>Code</dt>
+                <dd>{{ p.code }}</dd>
+                <dt>Client</dt>
+                <dd>{{ p.clientName }}</dd>
+                <dt>Location</dt>
+                <dd>{{ p.location }}</dd>
+                <dt>Manager</dt>
+                <dd>{{ p.managerName }}</dd>
+                <dt>Start</dt>
+                <dd>{{ p.startDate | siteDate }}</dd>
+                <dt>Planned end</dt>
+                <dd>{{ p.plannedEndDate | siteDate }}</dd>
+                @if (!auth.isEngineer()) {
+                <dt>Budget</dt>
+                <dd>{{ p.budget | number: '1.2-2' }} JOD</dd>
+                }
+            </dl>
+        </details>
+    </div>
+</div>
+}

@@ -1,0 +1,10 @@
+.file-hidden {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+label.proj-menu-item:focus-within {
+    outline: 3px solid var(--st-marker);
+}

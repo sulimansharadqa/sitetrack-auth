@@ -42,7 +42,14 @@
 </nav>
 
 <header class="app-top">
-    <a class="brandlink" routerLink="/" aria-label="Home"><img src="assets/brand/favicon.svg" alt="" width="34"
+    @if (back(); as url) {
+    <a class="iconbtn back-link" [routerLink]="url" aria-label="Back">
+        <svg width="26" height="26" aria-hidden="true">
+            <use href="assets/icons.svg#i-back" />
+        </svg>
+    </a>
+    }
+    <a class="brandlink home-link" routerLink="/" aria-label="Home"><img src="assets/brand/favicon.svg" alt="" width="34"
             height="34" /></a>
     <h1>{{ title() }}</h1>
     <a class="foot-profile top-profile" routerLink="/profile" aria-label="Profile">

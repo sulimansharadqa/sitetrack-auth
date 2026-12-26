@@ -1,0 +1,84 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="box">
+        <div class="st-field">
+            <label for="name">Name</label>
+            <input class="st-input" id="name" formControlName="name" type="text" />
+        </div>
+        <div [class.pair]="!isEdit()">
+            @if (!isEdit()) {
+                <div class="st-field">
+                    <label for="code">Code</label>
+                    <input class="st-input" id="code" formControlName="code" type="text" />
+                    <span class="hint">e.g. AMM-2026-004. Unique, cannot be changed.</span>
+                    @if (form.controls.code.errors?.['server']; as message) {
+                    <span class="err">{{ message }}</span>
+                    }
+                </div>
+            }
+            <div class="st-field">
+                <label for="clientName">Client</label>
+                <input class="st-input" id="clientName" formControlName="clientName" type="text" />
+            </div>
+        </div>
+        <div class="st-field">
+            <label for="location">Location</label>
+            <input class="st-input" id="location" formControlName="location" type="text" />
+        </div>
+        <hr />
+        <div class="pair dates">
+            <div class="st-field">
+                <label for="startDate">Start date</label>
+                <input class="st-input" id="startDate" formControlName="startDate" type="date" />
+            </div>
+            <div class="st-field">
+                <label for="plannedEndDate">Planned end date</label>
+                <input class="st-input" id="plannedEndDate" formControlName="plannedEndDate" type="date" />
+            </div>
+        </div>
+        <hr />
+        <div class="pair">
+            <div class="st-field">
+                <label for="budget">Budget (JOD)</label>
+                <input class="st-input" id="budget" formControlName="budget" type="number" min="0" step="0.01" />
+                <span class="hint">e.g. 250000.00</span>
+            </div>
+            @if (auth.isAdmin() && !isEdit()) {
+            <div class="st-field search-select" (focusout)="closeManagers($event)" (keydown.escape)="managersOpen.set(false)">
+                <label for="managerId">Project manager</label>
+                <div class="search-select-control">
+                    <input class="st-input" id="managerId" type="text" role="combobox" aria-autocomplete="list"
+                        aria-controls="manager-options" [attr.aria-expanded]="managersOpen()" autocomplete="off"
+                        placeholder="Search by name" [value]="managerSearch()" (focus)="managersOpen.set(true)"
+                        (input)="searchManager($event)" />
+                    @if (managerSearch()) {
+                    <button type="button" class="search-select-clear" aria-label="Clear selection"
+                        (click)="pickManager(null)">×</button>
+                    }
+                    <span class="search-select-icon" aria-hidden="true">⌕</span>
+                </div>
+                @if (managersOpen()) {
+                <div class="search-select-options" id="manager-options" role="listbox">
+                    @for (manager of matches(); track manager.id) {
+                    <button type="button" role="option" [attr.aria-selected]="form.controls.managerId.value === manager.id"
+                        (click)="pickManager(manager)">{{ manager.fullName }}</button>
+                    } @empty {
+                    <p class="search-select-empty">No matching people</p>
+                    }
+                </div>
+                }
+            </div>
+            }
+        </div>
+    </section>
+    <div class="sticky-bar">
+        @if (form.touched && form.invalid) {
+        <p class="formerr" role="alert">Fill every field correctly.</p>
+        }
+        <div class="st-acts">
+            <button class="st-btn main wide" type="submit" [disabled]="saving()">
+                {{ saving() ? 'Saving...' : isEdit() ? 'Save project' : 'Create project' }}
+            </button>
+            <a class="st-btn" [routerLink]="isEdit() ? ['/projects', projectId()] : ['/projects']">Cancel</a>
+        </div>
+    </div>
+</form>
