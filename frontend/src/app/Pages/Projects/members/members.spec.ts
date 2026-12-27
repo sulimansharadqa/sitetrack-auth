@@ -12,6 +12,7 @@ describe('Members', () => {
 
     fixture = TestBed.createComponent(Members);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('projectId', '1');
     await fixture.whenStable();
   });
 
