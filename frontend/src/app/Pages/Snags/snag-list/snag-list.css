@@ -1,0 +1,48 @@
+﻿:host {
+  min-width: 0;
+  padding-top: 9px;
+}
+
+.snag-top:first-child {
+  margin-top: 32px;
+}
+
+.snag-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.snag-empty p {
+  margin: 0;
+}
+
+.snag-table-scroll {
+  overflow-x: auto;
+}
+
+.snag-results app-pagination {
+  display: block;
+  margin-top: 16px;
+}
+
+@media (max-width: 1023px) {
+  .snag-filters > .st-field:first-child {
+    flex: 1 1 120px;
+  }
+
+  .snag-filters > .more-btn {
+    margin-left: auto;
+  }
+
+  .snag-filters.open .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .snag-filters > .st-field:last-child {
+    flex: 1 0 100%;
+  }
+}

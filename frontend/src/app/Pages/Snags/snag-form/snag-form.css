@@ -1,0 +1,48 @@
+﻿/* The create page uses the shell back link in place of the project tabs. */
+app-project-layout:has(> app-snag-form) > .tabbar {
+  display: none;
+}
+
+app-snag-form .snag-form {
+  min-width: 0;
+  margin-top: 14px;
+}
+
+app-snag-form .snag-form > .snag-photo {
+  position: relative;
+}
+
+app-snag-form .snag-photo-error {
+  grid-row: 3;
+}
+
+@media (min-width: 1024px) {
+  app-snag-form .snag-form {
+    grid-template-areas:
+      "photo project"
+      "photo location"
+      "photo description"
+      var(--snag-assignment-row,)
+      "severity ."
+      var(--snag-error-row,)
+      "actions actions";
+  }
+
+  app-snag-form .snag-form:has(> .snag-assignment) {
+    --snag-assignment-row: "assignment assignment";
+  }
+
+  app-snag-form .snag-form:has(> .formerr) {
+    --snag-error-row: "error error";
+  }
+
+  app-snag-form .snag-form > .snag-project { grid-area: project; }
+  app-snag-form .snag-form > .snag-photo { grid-area: photo; }
+  app-snag-form .snag-form > .snag-location { grid-area: location; }
+  app-snag-form .snag-form > .snag-description { grid-area: description; }
+  app-snag-form .snag-form > .snag-assignment { grid-area: assignment; }
+  app-snag-form .snag-form > .snag-severity { grid-area: severity; }
+  app-snag-form .snag-form > .formerr { grid-area: error; }
+  app-snag-form .snag-form > .sticky-bar { grid-area: actions; }
+
+}
