@@ -1,0 +1,124 @@
+<div class="filters">
+  <input class="st-input" type="search" placeholder="Search name or email" aria-label="Search by name or email" (input)="search.set($any($event.target).value)" />
+  <div class="st-field">
+    <label for="f-role">Role</label>
+    <select class="st-input" id="f-role" (change)="roleFilter.set($any($event.target).value)">
+      <option value="">All</option>
+      @for (role of roles(); track role.id) {
+        <option [value]="role.name">{{ role.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="st-field">
+    <label for="f-status">Status</label>
+    <select class="st-input" id="f-status" (change)="statusFilter.set($any($event.target).value)">
+      <option value="">All</option>
+      <option value="active">Active</option>
+      <option value="off">Deactivated</option>
+    </select>
+  </div>
+</div>
+
+<div class="row between">
+  <span class="st-meta">{{ filtered().length }} {{ filtered().length === 1 ? 'user' : 'users' }}</span>
+  <button type="button" class="st-btn main" (click)="dialogOpen.set(true)">
+    <svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-plus" /></svg>
+    New user
+  </button>
+</div>
+
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+@if (loading()) {
+  <p role="status">Loading users...</p>
+}
+
+<div class="cards">
+  @for (user of filtered(); track user.id) {
+    <article class="st-card user-card">
+      <span class="st-tab" [class]="user.isActive ? 'active' : 'hold'">
+        <svg width="16" height="16" aria-hidden="true">
+          <use [attr.href]="'assets/icons.svg#' + (user.isActive ? 'g-prog' : 'g-p-hold')" />
+        </svg>
+        {{ user.isActive ? 'Active' : 'Deactivated' }}
+      </span>
+
+      <div class="user-head">
+        @if (user.photoUrl) {
+          <img class="st-avatar photo" [src]="user.photoUrl | fileUrl" alt="" />
+        } @else {
+          <span class="st-avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+        }
+        <div>
+          <h3>{{ user.fullName }}</h3>
+          <p class="st-meta">{{ user.jobTitle }}</p>
+        </div>
+      </div>
+
+      <p class="st-meta">{{ user.role }}</p>
+      <p class="st-meta">
+        <a [href]="'mailto:' + user.email">{{ user.email }}</a>
+        <a [href]="'tel:' + user.phoneNumber">{{ user.phoneNumber }}</a>
+      </p>
+      <p class="st-meta">Added {{ user.createdAt | siteDate: true }}</p>
+
+      @if (user.id !== auth.userId()) {
+        <div class="st-acts">
+          <button type="button" class="st-btn desk" (click)="openRole(user)">Change role</button>
+          <button type="button" class="st-btn desk" [class.warn]="user.isActive" (click)="toggleActive(user)">
+            {{ user.isActive ? 'Deactivate' : 'Activate' }}
+          </button>
+        </div>
+      } @else {
+        <p class="st-meta">Your account. Another admin can change your role or deactivate it.</p>
+      }
+    </article>
+  } @empty {
+    @if (!loading() && !error()) {
+      <p>No users found.</p>
+    }
+  }
+</div>
+
+<app-dialog title="Change role" [open]="!!roleUser()" (closed)="roleUser.set(null)">
+  <div class="form">
+    <div class="st-field">
+      <label for="r-role">Role for {{ roleUser()?.fullName }}</label>
+      <select class="st-input" id="r-role" (change)="newRoleId.set(+$any($event.target).value)">
+        @for (role of roles(); track role.id) {
+          <option [value]="role.id" [selected]="role.id === newRoleId()">{{ role.name }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="st-btn main wide" [disabled]="saving()" (click)="saveRole()">Save role</button>
+  </div>
+</app-dialog>
+
+<app-dialog title="New user" [open]="dialogOpen()" (closed)="dialogOpen.set(false)">
+  <form class="form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+    <div class="st-field"><label for="u-name">Full name</label><input class="st-input" id="u-name" formControlName="fullName" /></div>
+    <div class="st-field">
+      <label for="u-email">Email</label><input class="st-input" id="u-email" type="email" formControlName="email" />
+      @if (form.controls.email.errors?.['server']; as message) {
+        <span class="err">{{ message }}</span>
+      }
+    </div>
+    <div class="st-field"><label for="u-phone">Phone number</label><input class="st-input" id="u-phone" formControlName="phoneNumber" /></div>
+    <div class="st-field"><label for="u-job">Job title</label><input class="st-input" id="u-job" formControlName="jobTitle" /></div>
+    <div class="st-field">
+      <label for="u-role">Role</label>
+      <select class="st-input" id="u-role" formControlName="roleId">
+        <option [ngValue]="0">Choose a role</option>
+        @for (role of roles(); track role.id) {
+          <option [ngValue]="role.id">{{ role.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="st-field"><label for="u-pass">First password (8 characters or more)</label><input class="st-input" id="u-pass" type="password" formControlName="password" autocomplete="new-password" /></div>
+    <button class="st-btn main wide" type="submit" [disabled]="saving()">Create user</button>
+    @if (form.touched && form.invalid) {
+      <p class="formerr" role="alert">Fill every field correctly.</p>
+    }
+  </form>
+</app-dialog>
