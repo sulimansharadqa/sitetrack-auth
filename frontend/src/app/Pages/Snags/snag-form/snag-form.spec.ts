@@ -78,11 +78,18 @@ describe('SnagForm', () => {
     admin = true;
     loadProjects();
     http.expectOne(`${environment.apiUrl}/projects/1/members`).flush([{ userId: 8, fullName: 'Site Engineer' }]);
-    expect(fixture.nativeElement.querySelector('#snag-due-date').disabled).toBe(true);
+    const dueDate = fixture.nativeElement.querySelector('#snag-due-date') as HTMLInputElement;
+    expect(dueDate.disabled).toBe(false);
     component.engineers.set([{ id: 8, label: 'Site Engineer' }]);
     const engineer = fixture.nativeElement.querySelector('#snag-engineer') as HTMLInputElement;
-    engineer.value = 'Site Engineer';
-    engineer.dispatchEvent(new Event('input'));
+    engineer.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    const option = fixture.nativeElement.querySelector('#snag-engineer-list [role="option"]') as HTMLButtonElement;
+    expect(option.textContent?.trim()).toBe('Site Engineer');
+    option.click();
+    fixture.detectChanges();
+    expect(engineer.value).toBe('Site Engineer');
+    expect(component.assignee()).toBe(8);
     component.form.controls.dueDate.setValue(component.today);
     fillRequiredFields();
 
@@ -93,5 +100,17 @@ describe('SnagForm', () => {
     assign.flush({}, { status: 400, statusText: 'Bad Request' });
     expect(toast.error).toHaveBeenCalledWith('Snag logged, but assignment failed. Assign it from the snag page.');
     expect(navigate).toHaveBeenCalledWith(['/projects', 1, 'snags', 23]);
+  });
+
+  it('requires choosing a site engineer when a due date is entered without an assignee', () => {
+    admin = true;
+    loadProjects();
+    http.expectOne(`${environment.apiUrl}/projects/1/members`).flush([{ userId: 8, fullName: 'Site Engineer' }]);
+    fillRequiredFields();
+    component.form.controls.dueDate.setValue(component.today);
+
+    component.submit();
+
+    expect(component.error()).toBe('Choose a site engineer from the list or clear the due date to assign later.');
   });
 });

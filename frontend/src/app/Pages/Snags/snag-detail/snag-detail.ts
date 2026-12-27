@@ -15,6 +15,7 @@ import { Dialog } from '../../../Shared/Components/dialog/dialog';
 import { FileUrlPipe } from '../../../Shared/Pipes/file-url-pipe';
 import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 import { relativeDue } from '../../../Shared/project-ui';
+import { createSearchSelect } from '../../../Shared/search-select';
 
 const SITE_DATE_TIME = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Amman', dateStyle: 'long', timeStyle: 'short',
@@ -103,6 +104,9 @@ export class SnagDetail {
         ? member.fullName : `${member.fullName} (#${member.userId})`,
     }));
   });
+  readonly assigneeSelect = createSearchSelect(this.memberOptions, (member, value) => {
+    this.assignForm.controls.assignee.setValue(member ? member.label : value);
+  });
   readonly assignForm = new FormGroup({
     assignee: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     dueDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -158,6 +162,7 @@ export class SnagDetail {
 
   openAction(action: 'assign' | 'reopen') {
     this.assignForm.reset();
+    this.assigneeSelect.clear();
     this.reopenForm.reset();
     this.actionError.set('');
     this.dialog.set(action);

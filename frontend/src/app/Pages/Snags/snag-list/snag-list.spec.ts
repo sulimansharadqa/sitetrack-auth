@@ -71,4 +71,33 @@ describe('SnagList', () => {
     expect(page.querySelector('.mob-fab')).toBeNull();
     expect(page.querySelector('.snag-act')).toBeNull();
   });
+
+  it('assigns an open snag using the search-select combobox', async () => {
+    HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    await render();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const assignButton = Array.from(page.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Assign');
+    assignButton?.click();
+    fixture.detectChanges();
+
+    const input = page.querySelector<HTMLInputElement>('#snag-assignment-member')!;
+    expect(input.getAttribute('role')).toBe('combobox');
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    const option = page.querySelector<HTMLButtonElement>('#snag-assignment-list [role="option"]')!;
+    expect(option.textContent?.trim()).toBe('Engineer One');
+    option.click();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('Engineer One');
+    fixture.componentInstance.assignForm.controls.dueDate.setValue('2026-12-30');
+    page.querySelector<HTMLFormElement>('app-dialog form')?.dispatchEvent(new Event('submit'));
+
+    const assign = http.expectOne(`${environment.apiUrl}/Snags/2/assign`);
+    expect(assign.request.body).toEqual({ assignedToId: 8, dueDate: '2026-12-30T00:00:00Z' });
+    assign.flush({ ...snags[1], status: 'Assigned', assignedToId: 8, assignedToName: 'Engineer One', dueDate: '2026-12-30T00:00:00Z' });
+  });
 });

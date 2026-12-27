@@ -20,9 +20,9 @@ describe('SnagDetail', () => {
   let http: HttpTestingController;
   const resize = vi.fn();
 
-  async function render(snag: SnagDto, projectStatus = 'Active') {
+  async function render(snag: SnagDto, projectStatus = 'Active', admin = false) {
     await TestBed.configureTestingModule({ imports: [SnagDetail] })
-      .overrideProvider(AuthService, { useValue: { isAdmin: () => false, userId: () => 8 } })
+      .overrideProvider(AuthService, { useValue: { isAdmin: () => admin, userId: () => 8 } })
       .overrideProvider(ImageResize, { useValue: { resize } })
       .overrideProvider(ToastService, { useValue: { success: vi.fn(), error: vi.fn() } })
       .compileComponents();
@@ -32,7 +32,9 @@ describe('SnagDetail', () => {
     fixture.componentRef.setInput('projectId', '1');
     fixture.componentRef.setInput('snagId', '1');
     fixture.detectChanges();
-    http.expectOne(`${environment.apiUrl}/Projects/1`).flush({ id: 1, managerId: 7, status: projectStatus });
+    http.expectOne(`${environment.apiUrl}/Projects/1`).flush({
+      id: 1, managerId: 7, status: projectStatus, members: [{ userId: 8, fullName: 'Engineer One' }],
+    });
     http.expectOne(`${environment.apiUrl}/Snags/1`).flush(snag);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -101,5 +103,33 @@ describe('SnagDetail', () => {
     viewer.dispatchEvent(new Event('close'));
     fixture.detectChanges();
     expect(viewer.querySelector('img')).toBeNull();
+  });
+
+  it('assigns an open snag using the search-select combobox', async () => {
+    HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    const page = await render(logged, 'Active', true);
+
+    const assignButton = Array.from(page.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Assign');
+    assignButton?.click();
+    fixture.detectChanges();
+
+    const input = page.querySelector<HTMLInputElement>('#snag-detail-assignee')!;
+    expect(input.getAttribute('role')).toBe('combobox');
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    const option = page.querySelector<HTMLButtonElement>('#snag-detail-list [role="option"]')!;
+    expect(option.textContent?.trim()).toBe('Engineer One');
+    option.click();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('Engineer One');
+    fixture.componentInstance.assignForm.controls.dueDate.setValue('2026-12-30');
+    page.querySelector<HTMLFormElement>('app-dialog form')?.dispatchEvent(new Event('submit'));
+
+    const assign = http.expectOne(`${environment.apiUrl}/Snags/1/assign`);
+    expect(assign.request.body).toEqual({ assignedToId: 8, dueDate: '2026-12-30T00:00:00Z' });
+    assign.flush({ ...logged, status: 'Assigned', assignedToId: 8, assignedToName: 'Engineer One', dueDate: '2026-12-30T00:00:00Z' });
   });
 });

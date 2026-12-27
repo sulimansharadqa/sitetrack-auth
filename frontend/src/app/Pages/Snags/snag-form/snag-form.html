@@ -62,13 +62,26 @@
       <div class="snag-assignment">
         <div class="st-field search-select">
           <label for="snag-engineer">Site engineer</label>
-          <input class="st-input" id="snag-engineer" list="snag-engineers" autocomplete="off" placeholder="Search by name" [value]="engineerName()" [disabled]="saving()" (input)="searchEngineers($event)" />
-          <datalist id="snag-engineers">
-            @for (engineer of engineers(); track engineer.id) {
-              <option [value]="engineer.label"></option>
+          <div class="search-select-control">
+            <input class="st-input" id="snag-engineer" type="text" role="combobox" aria-autocomplete="list"
+              aria-controls="snag-engineer-list" [attr.aria-expanded]="engineerListOpen()" autocomplete="off"
+              placeholder="Search by name" [value]="engineerName()" [disabled]="saving()"
+              (focus)="engineerListOpen.set(true)" (input)="typeEngineer($any($event.target).value)"
+              (keydown)="onEngineerKey($event)" (blur)="engineerListOpen.set(false)" />
+            <button type="button" class="search-select-clear" aria-label="Clear selection" [disabled]="saving()"
+              (click)="clearEngineer()">×</button>
+            <span class="search-select-icon" aria-hidden="true">⌕</span>
+          </div>
+          <div class="search-select-options" id="snag-engineer-list" role="listbox" [hidden]="!engineerListOpen()">
+            @for (engineer of matchingEngineers(); track engineer.id; let i = $index) {
+              <!-- mousedown runs before the input's blur closes the list -->
+              <button type="button" role="option" [attr.data-active]="i === engineerActive() ? '' : null"
+                [attr.aria-selected]="engineer.id === assignee()"
+                (mousedown)="$event.preventDefault()" (click)="chooseEngineer(engineer)">{{ engineer.label }}</button>
+            } @empty {
+              <p class="search-select-empty">No matching people</p>
             }
-          </datalist>
-          <button type="button" class="search-select-clear" aria-label="Clear selection" [disabled]="saving()" (click)="clearEngineer()">×</button>
+          </div>
         </div>
         <p class="st-why">Leave “Assign later” selected to log this snag as Open. You can assign it from the snag page.</p>
         @if (engineerError()) {

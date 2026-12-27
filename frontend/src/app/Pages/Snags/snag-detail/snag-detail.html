@@ -133,13 +133,26 @@
     <form class="form" [formGroup]="assignForm" (ngSubmit)="assign()">
       <div class="st-field search-select">
         <label for="snag-detail-assignee">Assignee</label>
-        <input class="st-input" id="snag-detail-assignee" list="snag-detail-members" formControlName="assignee" placeholder="Search by name" autocomplete="off" required />
-        <button type="button" class="search-select-clear" aria-label="Clear selection" (click)="assignForm.controls.assignee.reset()">×</button>
-        <datalist id="snag-detail-members">
-          @for (member of memberOptions(); track member.id) {
-            <option [value]="member.label"></option>
+        <div class="search-select-control">
+          <input class="st-input" id="snag-detail-assignee" type="text" role="combobox" aria-autocomplete="list"
+            aria-controls="snag-detail-list" [attr.aria-expanded]="assigneeSelect.open()" autocomplete="off"
+            placeholder="Search by name" [value]="assigneeSelect.query()" (focus)="assigneeSelect.open.set(true)"
+            (input)="assigneeSelect.type($any($event.target).value)" (keydown)="assigneeSelect.onKey($event)"
+            (blur)="assigneeSelect.open.set(false)" />
+          <button type="button" class="search-select-clear" aria-label="Clear selection"
+            (click)="assigneeSelect.clear()">×</button>
+          <span class="search-select-icon" aria-hidden="true">⌕</span>
+        </div>
+        <div class="search-select-options" id="snag-detail-list" role="listbox" [hidden]="!assigneeSelect.open()">
+          @for (member of assigneeSelect.matches(); track member.id; let i = $index) {
+            <!-- mousedown runs before the input's blur closes the list -->
+            <button type="button" role="option" [attr.data-active]="i === assigneeSelect.active() ? '' : null"
+              [attr.aria-selected]="member.label === assignForm.controls.assignee.value"
+              (mousedown)="$event.preventDefault()" (click)="assigneeSelect.choose(member)">{{ member.label }}</button>
+          } @empty {
+            <p class="search-select-empty">No matching people</p>
           }
-        </datalist>
+        </div>
       </div>
       <div class="st-field">
         <label for="snag-detail-due">Due date</label>

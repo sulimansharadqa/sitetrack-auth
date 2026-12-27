@@ -58,6 +58,15 @@ export class SnagForm implements OnInit {
   private readonly engineerQuery = new BehaviorSubject('');
   readonly engineerName = signal('');
   readonly engineers = signal<{ id: number; label: string }[]>([]);
+  readonly engineerListOpen = signal(false);
+  readonly engineerActive = signal(-1);
+  readonly matchingEngineers = computed(() => {
+    const query = this.engineerName().trim().toLowerCase();
+    const list = this.engineers();
+    // A chosen name still lists everyone.
+    const chosen = list.some((engineer) => engineer.label.toLowerCase() === query);
+    return chosen ? list : list.filter((engineer) => engineer.label.toLowerCase().includes(query));
+  });
   readonly assignee = signal<number | null>(null);
   readonly engineerError = signal('');
 
@@ -65,7 +74,7 @@ export class SnagForm implements OnInit {
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(200)] }),
     location: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(200)] }),
     severity: new FormControl<SnagSeverity | ''>('', { nonNullable: true, validators: [Validators.required] }),
-    dueDate: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
+    dueDate: new FormControl('', { nonNullable: true }),
   });
 
   constructor() {
@@ -123,24 +132,45 @@ export class SnagForm implements OnInit {
     this.selectedProjectId.set(Number((event.target as HTMLSelectElement).value) || null);
   }
 
-  searchEngineers(event: Event) {
-    const name = (event.target as HTMLInputElement).value;
+  typeEngineer(name: string) {
     this.engineerName.set(name);
     const match = this.engineers().find((engineer) => engineer.label === name);
     this.assignee.set(match?.id ?? null);
-    const dueDate = this.form.controls.dueDate;
-    if (match) {
-      dueDate.enable();
-    } else {
-      dueDate.reset({ value: '', disabled: true });
-      this.engineerQuery.next(name.trim());
+    this.engineerListOpen.set(true);
+    this.engineerActive.set(-1);
+    if (!match) this.engineerQuery.next(name.trim());
+  }
+
+  chooseEngineer(engineer: { id: number; label: string }) {
+    this.engineerName.set(engineer.label);
+    this.assignee.set(engineer.id);
+    this.engineerListOpen.set(false);
+    this.engineerActive.set(-1);
+    this.engineerQuery.next('');
+  }
+
+  onEngineerKey(event: KeyboardEvent) {
+    const list = this.matchingEngineers();
+    if (event.key === 'Escape' && this.engineerListOpen()) {
+      event.preventDefault();
+      this.engineerListOpen.set(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.engineerListOpen.set(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      if (list.length) this.engineerActive.set((this.engineerActive() + step + list.length) % list.length);
+    } else if (event.key === 'Enter' && this.engineerListOpen() && list[this.engineerActive()]) {
+      event.preventDefault();
+      this.chooseEngineer(list[this.engineerActive()]);
     }
   }
 
   clearEngineer() {
     this.engineerName.set('');
     this.assignee.set(null);
-    this.form.controls.dueDate.reset({ value: '', disabled: true });
+    this.engineerListOpen.set(false);
+    this.engineerActive.set(-1);
+    this.form.controls.dueDate.reset('');
     this.engineerQuery.next('');
   }
 
@@ -185,6 +215,10 @@ export class SnagForm implements OnInit {
     }
     if (this.engineerName().trim() && !assignee) {
       this.error.set('Choose a site engineer from the list or clear the search to assign later.');
+      return;
+    }
+    if (!assignee && value.dueDate) {
+      this.error.set('Choose a site engineer from the list or clear the due date to assign later.');
       return;
     }
     if (assignee && (!value.dueDate || value.dueDate < this.today)) {

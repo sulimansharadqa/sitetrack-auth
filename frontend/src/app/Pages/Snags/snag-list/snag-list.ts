@@ -15,6 +15,7 @@ import { Dialog } from '../../../Shared/Components/dialog/dialog';
 import { Pagination } from '../../../Shared/Components/pagination/pagination';
 import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 import { daysUntil, relativeDue } from '../../../Shared/project-ui';
+import { createSearchSelect } from '../../../Shared/search-select';
 
 const PAGE_SIZE = 10;
 const STATUS_GROUP = { Open: 0, Assigned: 0, Fixed: 1, Closed: 2 };
@@ -127,6 +128,9 @@ export class SnagList implements OnInit {
       label: members.some((other) => other.userId !== member.userId && other.fullName === member.fullName)
         ? `${member.fullName} (#${member.userId})` : member.fullName,
     }));
+  });
+  readonly assigneeSelect = createSearchSelect(this.memberOptions, (member, value) => {
+    this.assignForm.controls.assignee.setValue(member ? member.label : value);
   });
 
   constructor() {
@@ -244,6 +248,7 @@ export class SnagList implements OnInit {
 
   beginAction(type: 'assign' | 'verify', snag: SnagDto) {
     this.assignForm.reset();
+    this.assigneeSelect.clear();
     this.actionError.set('');
     this.action.set({ type, snag });
   }

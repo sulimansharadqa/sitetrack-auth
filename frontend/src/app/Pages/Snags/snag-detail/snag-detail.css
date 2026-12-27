@@ -28,7 +28,3 @@ app-snag-detail .snag-photo-trigger {
 app-snag-detail .snag-photo-trigger img {
   display: block;
 }
-
-app-snag-detail .search-select .st-input {
-  padding-right: 80px;
-}

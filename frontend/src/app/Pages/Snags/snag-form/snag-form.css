@@ -16,14 +16,6 @@ app-snag-form .snag-photo-error {
   grid-row: 3;
 }
 
-app-snag-form .snag-assignment .search-select {
-  position: relative;
-}
-
-app-snag-form .snag-assignment .st-input[list] {
-  padding-right: 80px;
-}
-
 @media (min-width: 1024px) {
   app-snag-form .snag-form {
     grid-template-areas:
