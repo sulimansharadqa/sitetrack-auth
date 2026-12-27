@@ -1,0 +1,61 @@
+<section class="stack" aria-label="Comments">
+  <h2 class="mini-h">Comments</h2>
+  <div>
+    @for (comment of comments(); track comment.id) {
+      <div class="st-comment">
+        @if (comment.authorPhotoUrl) {
+          <img class="avatar-img" [src]="comment.authorPhotoUrl | fileUrl" [alt]="comment.authorName" />
+        } @else {
+          <span class="st-avatar" aria-hidden="true">{{ initials(comment.authorName) }}</span>
+        }
+        <div>
+          <div class="cm-head">
+            <span>
+              <b>{{ comment.authorName }}</b>
+              <span class="st-meta">{{ comment.createdAt | siteDate: true }}{{ comment.updatedAt ? ', edited' : '' }}</span>
+            </span>
+            @if (comment.authorId === auth.userId() || auth.isAdmin()) {
+              <button type="button" class="cm-x" [attr.aria-label]="'Delete comment by ' + comment.authorName" (click)="deleting.set(comment)">
+                <svg width="18" height="18" aria-hidden="true"><use href="assets/icons.svg#i-x" /></svg>
+              </button>
+            }
+          </div>
+          <p>{{ comment.text }}</p>
+          @if (comment.authorId === auth.userId()) {
+            <button type="button" class="st-btn desk" [attr.aria-label]="'Edit comment by ' + comment.authorName" (click)="startEdit(comment)">Edit</button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="st-state"><b>No comments yet.</b></div>
+    }
+  </div>
+  <form class="form" [formGroup]="form" (ngSubmit)="add()">
+    <div class="st-field">
+      <label for="new-comment">Add a comment</label>
+      <textarea class="st-input" id="new-comment" rows="3" maxlength="1000" formControlName="text"></textarea>
+    </div>
+    <button type="submit" class="st-btn">Post comment</button>
+  </form>
+</section>
+
+<app-dialog title="Edit comment" [open]="!!editing()" (closed)="editing.set(null)">
+  <form class="form" [formGroup]="editForm" (ngSubmit)="saveEdit()">
+    <div class="st-field">
+      <label for="edit-comment">Comment</label>
+      <textarea class="st-input" id="edit-comment" rows="3" maxlength="1000" formControlName="text"></textarea>
+    </div>
+    <div class="st-acts">
+      <button type="submit" class="st-btn main wide">Save</button>
+      <button type="button" class="st-btn" (click)="editing.set(null)">Cancel</button>
+    </div>
+  </form>
+</app-dialog>
+
+<app-dialog title="Delete comment?" [open]="!!deleting()" (closed)="deleting.set(null)">
+  <p>This cannot be undone.</p>
+  <div class="st-acts">
+    <button type="button" class="st-btn warn wide" (click)="remove()">Delete comment</button>
+    <button type="button" class="st-btn" (click)="deleting.set(null)">Cancel</button>
+  </div>
+</app-dialog>
