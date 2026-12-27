@@ -1,0 +1,77 @@
+<a class="st-btn desk" [routerLink]="['/projects', projectId(), 'snags']">Back to snags</a>
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+@if (snag(); as s) {
+  <article class="st-card detail">
+    <span class="st-tab"><span class="st-tab-label">{{ s.status }}</span></span>
+    <h1>{{ s.title }}</h1>
+    <p><span class="st-sev" [class]="s.severity.toLowerCase()">{{ s.severity }}</span></p>
+    @if (s.reopenReason) {
+      <p class="st-note blocked"><b>Reopened:</b> {{ s.reopenReason }}</p>
+    }
+    <dl class="facts">
+      <dt>Location</dt><dd>{{ s.location }}</dd>
+      <dt>Assigned to</dt><dd>{{ s.assignedToName ?? 'Nobody yet' }}</dd>
+      <dt>Due</dt><dd>{{ s.dueDate ? (s.dueDate | siteDate) : '-' }}</dd>
+      <dt>Logged by</dt><dd>{{ s.reportedByName }}, {{ s.createdAt | siteDate: true }}</dd>
+    </dl>
+    <div class="photo-row">
+      <figure><img [src]="s.photoUrl | fileUrl" alt="Before" /><figcaption>Before</figcaption></figure>
+      @if (s.afterPhotoUrl) {
+        <figure><img [src]="s.afterPhotoUrl | fileUrl" alt="After" /><figcaption>After</figcaption></figure>
+      }
+    </div>
+    <div class="st-acts">
+      @if (canAssign()) {
+        <button type="button" class="st-btn main" (click)="dialog.set('assign')">Assign</button>
+      }
+      @if (canFix()) {
+        <button type="button" class="st-btn main" (click)="dialog.set('fix')">Mark fixed</button>
+      }
+      @if (canCheck()) {
+        <button type="button" class="st-btn main" [disabled]="busy()" (click)="verify()">Verify and close</button>
+        <button type="button" class="st-btn" (click)="dialog.set('reopen')">Reopen</button>
+      }
+    </div>
+  </article>
+}
+
+@if (dialog() === 'assign') {
+  <app-dialog title="Assign snag" [open]="true" (closed)="dialog.set('')">
+    <form class="form" [formGroup]="assignForm" (ngSubmit)="assign()">
+      <div class="st-field">
+        <label for="a-user">Person</label>
+        <select class="st-input" id="a-user" formControlName="assignedToId">
+          <option [ngValue]="0">Choose a member</option>
+          @for (member of project()?.members ?? []; track member.userId) {
+            <option [ngValue]="member.userId">{{ member.fullName }}</option>
+          }
+        </select>
+      </div>
+      <div class="st-field"><label for="a-due">Due date</label><input class="st-input" id="a-due" type="date" formControlName="dueDate" /></div>
+      <button class="st-btn main wide" type="submit" [disabled]="busy()">Assign</button>
+    </form>
+  </app-dialog>
+}
+
+@if (dialog() === 'fix') {
+  <app-dialog title="Mark fixed" [open]="true" (closed)="dialog.set('')">
+    <app-photo-picker label="After photo" (filesChange)="setAfterPhoto($event)" />
+    <button type="button" class="st-btn main wide" [disabled]="busy()" (click)="markFixed()">Mark fixed</button>
+  </app-dialog>
+}
+
+@if (dialog() === 'reopen') {
+  <app-dialog title="Reopen snag" [open]="true" (closed)="dialog.set('')">
+    <form class="form" [formGroup]="reopenForm" (ngSubmit)="reopen()">
+      <div class="st-field">
+        <label for="o-reason">Reason</label><textarea class="st-input" id="o-reason" rows="3" formControlName="reason"></textarea>
+        @if (reopenForm.controls.reason.touched && reopenForm.controls.reason.invalid) {
+          <span class="err">Write a reason of 3 to 1000 characters.</span>
+        }
+      </div>
+      <button class="st-btn main wide" type="submit" [disabled]="busy()">Reopen</button>
+    </form>
+  </app-dialog>
+}

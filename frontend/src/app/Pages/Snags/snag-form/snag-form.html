@@ -1,0 +1,22 @@
+<form class="form box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h2>New snag</h2>
+  <div class="st-field">
+    <label for="s-title">Title (3 characters or more)</label><input class="st-input" id="s-title" formControlName="title" />
+    @if (form.controls.title.errors?.['server']; as message) {
+      <span class="err">{{ message }}</span>
+    }
+  </div>
+  <div class="st-field"><label for="s-loc">Location on site</label><input class="st-input" id="s-loc" formControlName="location" /></div>
+  <div class="st-field">
+    <label for="s-sev">Severity</label>
+    <select class="st-input" id="s-sev" formControlName="severity">
+      <option>Minor</option><option>Major</option><option>Critical</option>
+    </select>
+  </div>
+  <app-photo-picker label="Photo of the problem" (filesChange)="setPhoto($event)" />
+  @if (error()) {
+    <p class="formerr" role="alert">{{ error() }}</p>
+  }
+  <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Log snag' }}</button>
+  <a class="st-btn" [routerLink]="['/projects', projectId(), 'snags']">Cancel</a>
+</form>

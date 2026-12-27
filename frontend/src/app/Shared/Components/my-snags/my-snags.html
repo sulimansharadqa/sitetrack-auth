@@ -1,0 +1,13 @@
+@if (snags().length) {
+  <section class="box">
+    <h2 class="mini-h">Snags assigned to me ({{ snags().length }})</h2>
+    <ul>
+      @for (snag of snags(); track snag.id) {
+        <li>
+          <a [routerLink]="['/projects', snag.projectId, 'snags', snag.id]">{{ snag.title }}</a>,
+          {{ snag.severity }}, due {{ snag.dueDate | siteDate }}
+        </li>
+      }
+    </ul>
+  </section>
+}
