@@ -1,0 +1,89 @@
+@if (readOnly()) {
+<p class="st-note">Completed project is read-only.</p>
+}
+<p class="st-meta">Read-only. Bars come from each task's start and due dates.@if (canEdit()) {<span> To change dates,
+        edit the task: <a [routerLink]="['/projects', projectId(), 'tasks']">open Tasks</a></span>}</p>
+<div class="st-meta">{{ summary() }}</div>
+<div class="tl-bar">
+    <div class="st-field">
+        <b id="filter-label">Show</b>
+        <details #menu class="tl-multi" (document:click)="menu.contains($any($event.target)) || (menu.open = false)"
+            (keydown.escape)="menu.open = false; button.focus()">
+            <summary #button class="st-input" aria-describedby="filter-label">{{ filterLabel() }}</summary>
+            <div role="group" aria-labelledby="filter-label">
+                <button type="button" class="st-btn desk" (click)="showNotDone()">Not done</button>
+                <button type="button" class="st-btn desk" (click)="showAll()">All tasks</button>
+                @for (option of options; track option) {
+                <label class="check"><input type="checkbox" [checked]="selected().has(option)" (change)="toggle(option)" />
+                    {{ option | enumLabel }}</label>
+                }
+            </div>
+        </details>
+    </div>
+    <div class="legend" aria-label="Status key">
+        @for (status of legend; track status) {
+        <span class="st-tab chip" [class]="tabs[status].css">
+            <svg width="16" height="16" aria-hidden="true">
+                <use [attr.href]="'assets/icons.svg#' + tabs[status].icon" />
+            </svg>
+            <span class="st-tab-label">{{ status | enumLabel }}</span>
+        </span>
+        }
+    </div>
+</div>
+<div id="chart">
+    @if (loading()) {
+    <p role="status">Loading tasks...</p>
+    } @else if (error()) {
+    <div class="st-state">
+        <b>{{ error() }}</b>
+        <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+    </div>
+    } @else if (!visible().length) {
+    <div class="st-state">
+        <b>{{ total() ? 'No tasks match this filter.' : 'Add tasks with dates to see the timeline.' }}</b>
+    </div>
+    } @else {
+    <div #box class="tl" [class.no-names]="namesHidden()">
+        <button type="button" class="st-btn desk tl-full" aria-label="Full screen" (click)="toggleFullscreen(box)">
+            <svg class="e" width="24" height="24" aria-hidden="true">
+                <use href="assets/icons.svg#i-expand" />
+            </svg>
+            <svg class="x" width="24" height="24" aria-hidden="true">
+                <use href="assets/icons.svg#i-collapse" />
+            </svg>
+        </button>
+        <button type="button" class="st-btn desk tl-full tl-names-btn"
+            [attr.aria-label]="namesHidden() ? 'Show names' : 'Hide names'" [attr.aria-pressed]="namesHidden()"
+            (click)="namesHidden.set(!namesHidden())">
+            <svg width="24" height="24" aria-hidden="true">
+                <use href="assets/icons.svg#i-names" />
+            </svg>
+        </button>
+        <div #names class="tl-names">
+            @for (task of visible(); track task.id) {
+            <a [routerLink]="['/tasks', task.id]"
+                [attr.aria-label]="task.title + ', ' + (task.status | enumLabel) + ', ' + (task.startDate | siteDate) + ' to ' + (task.dueDate | siteDate) + (task.isOverdue ? ', late' : '')">
+                <b>{{ task.title }}</b>
+                <small><span class="st-tab chip" [class]="tabs[task.status].css">
+                        <svg width="16" height="16" aria-hidden="true">
+                            <use [attr.href]="'assets/icons.svg#' + tabs[task.status].icon" />
+                        </svg>
+                        <span class="st-tab-label">{{ task.status | enumLabel }}</span>
+                    </span>&ngsp;
+                    @if (task.isOverdue) {
+                    <span class="late">Late {{ lateDays(task) }}d</span>
+                    } @else {
+                    <span class="tl-sub">{{ task.phase }}</span>
+                    }
+                </small>
+            </a>
+            }
+        </div>
+        <div class="tl-split" role="separator" aria-orientation="vertical" aria-label="Resize task names" tabindex="0"
+            (pointerdown)="startResize($event)" (pointermove)="resize($event, box, names)"
+            (keydown)="resizeByKey($event, box, names)"></div>
+        <div #chart class="tl-chart" (wheel)="zoom($event)"></div>
+    </div>
+    }
+</div>
