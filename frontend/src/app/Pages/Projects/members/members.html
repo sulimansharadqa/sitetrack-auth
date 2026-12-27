@@ -1,0 +1,67 @@
+@if (project(); as p) {
+  <p class="st-meta"><b>{{ p.name }}</b></p>
+}
+<div class="row between">
+  <h2 class="mini-h plain">{{ members().length }} on this project</h2>
+  @if (canEdit()) {
+    <button type="button" class="st-btn main" (click)="dialogOpen.set(true)">
+      <svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-plus" /></svg>
+      Add member
+    </button>
+  }
+</div>
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+@if (loading()) {
+  <p role="status">Loading members...</p>
+}
+<ul class="member-rows">
+  @for (member of rows(); track member.userId) {
+    <li>
+      @if (member.photoUrl) {
+        <img class="avatar-img" [src]="member.photoUrl | fileUrl" alt="" />
+      } @else {
+        <span class="st-avatar" aria-hidden="true">{{ initials(member.fullName) }}</span>
+      }
+      <div>
+        <h3>{{ member.fullName }}</h3>
+        <p class="st-meta">{{ member.projectRole }}</p>
+        <div class="row contacts">
+          <a class="contact-link" [href]="'mailto:' + member.email">{{ member.email }}</a>
+        </div>
+        @if (member.userId === project()?.managerId) {
+          <p class="st-meta">Project owner · managed in project settings</p>
+        } @else {
+          <p class="st-meta">Joined {{ member.joinedAt | siteDate }}</p>
+        }
+      </div>
+      @if (canEdit() && member.userId !== project()?.managerId) {
+        <button type="button" class="st-btn desk warn" (click)="remove(member)">Remove</button>
+      }
+    </li>
+  } @empty {
+    @if (!loading() && !error()) {
+      <li>No members yet.</li>
+    }
+  }
+</ul>
+
+<app-dialog title="Add member" [open]="dialogOpen()" (closed)="dialogOpen.set(false)">
+  <form class="form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+    <div class="st-field">
+      <label for="m-user">Person</label>
+      <select class="st-input" id="m-user" formControlName="userId">
+        <option [ngValue]="0">Choose a person</option>
+        @for (person of candidates(); track person.id) {
+          <option [ngValue]="person.id">{{ person.fullName }} ({{ person.role }})</option>
+        }
+      </select>
+    </div>
+    <div class="st-field"><label for="m-role">Role on this project</label><input class="st-input" id="m-role" formControlName="projectRole" /></div>
+    <button class="st-btn main wide" type="submit">Add</button>
+    @if (form.touched && form.invalid) {
+      <p class="formerr" role="alert">Choose a person and write their role.</p>
+    }
+  </form>
+</app-dialog>
