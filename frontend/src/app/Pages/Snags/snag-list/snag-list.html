@@ -1,0 +1,38 @@
+<form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+  <select class="st-input" formControlName="status" aria-label="Status">
+    <option value="">All statuses</option>
+    <option>Open</option><option>Assigned</option><option>Fixed</option><option>Closed</option>
+  </select>
+  <select class="st-input" formControlName="severity" aria-label="Severity">
+    <option value="">All severities</option>
+    <option>Minor</option><option>Major</option><option>Critical</option>
+  </select>
+  <button type="submit" class="st-btn">Apply</button>
+</form>
+<div class="row between">
+  <p class="st-meta" role="status">{{ snags().length }} snags</p>
+  <a class="st-btn main" [routerLink]="['/projects', projectId(), 'snags', 'new']">Add snag</a>
+</div>
+@if (loading()) {
+  <p role="status">Loading snags...</p>
+}
+@if (error()) {
+  <p class="formerr" role="alert">{{ error() }}</p>
+}
+<div class="cards">
+  @for (snag of snags(); track snag.id) {
+    <a class="st-card" [routerLink]="['/projects', projectId(), 'snags', snag.id]">
+      <span class="st-tab"><span class="st-tab-label">{{ snag.status }}</span></span>
+      <h3>{{ snag.title }}</h3>
+      <p class="st-meta">{{ snag.location }}</p>
+      <p><span class="st-sev" [class]="snag.severity.toLowerCase()">{{ snag.severity }}</span></p>
+      @if (snag.assignedToName) {
+        <p class="st-meta">{{ snag.assignedToName }}, due {{ snag.dueDate | siteDate }}</p>
+      }
+    </a>
+  } @empty {
+    @if (!loading()) {
+      <p>No snags.</p>
+    }
+  }
+</div>
