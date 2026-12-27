@@ -1,0 +1,10 @@
+/* Comment styles from the design template. */
+.st-comment { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 12px 0; border-top: 2px solid var(--st-board); }
+.st-comment:first-child { border-top: 0; }
+.st-comment b { font-weight: 800; } .st-comment time { color: var(--st-text-2); font-size: var(--st-size-small); margin-left: 8px; }
+.cm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cm-x { position: relative; flex: none; width: 32px; height: 32px; margin: 0; padding: 0; display: grid; place-items: center; border: var(--st-border) solid var(--st-text-2); background: #fff; color: var(--st-text-2); border-radius: 50%; cursor: pointer; }
+.cm-x::after { content: ""; position: absolute; inset: -8px; } /* keeps the 48px tap target */
+.cm-x:hover, .cm-x:active, .cm-x:focus-visible { color: var(--st-red); border-color: var(--st-red); }
+.st-comment p { margin: 2px 0 0; }
+.st-comment .own { font-size: var(--st-size-small); color: var(--st-text-2); }
