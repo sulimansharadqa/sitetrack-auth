@@ -1,0 +1,13 @@
+.user-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-head .st-meta {
+  margin: 0;
+}
+
+.photo {
+  object-fit: cover;
+}
