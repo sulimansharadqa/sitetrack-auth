@@ -1,64 +1,155 @@
-<a class="st-btn desk" [routerLink]="['/projects', projectId(), 'snags']">Back to snags</a>
-@if (error()) {
-  <p class="formerr" role="alert">{{ error() }}</p>
+﻿@if (readOnly()) {
+  <p class="st-note snag-read-only">Completed project is read-only.</p>
 }
-@if (snag(); as s) {
-  <article class="st-card detail">
-    <span class="st-tab"><span class="st-tab-label">{{ s.status }}</span></span>
-    <h1>{{ s.title }}</h1>
-    <p><span class="st-sev" [class]="s.severity.toLowerCase()">{{ s.severity }}</span></p>
-    @if (s.reopenReason) {
-      <p class="st-note blocked"><b>Reopened:</b> {{ s.reopenReason }}</p>
+
+@if (loading()) {
+  <p role="status">Loading snag…</p>
+} @else if (error()) {
+  <div class="box">
+    <p class="formerr" role="alert">{{ error() }}</p>
+    <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+  </div>
+} @else if (snag(); as snag) {
+  <div class="task-page snag-detail">
+    <article class="st-card detail">
+      <span class="st-tab" [class]="snag.status.toLowerCase()">
+        <svg width="16" height="16" aria-hidden="true">
+          <use [attr.href]="'assets/icons.svg#g-s-' + snag.status.toLowerCase()" />
+        </svg>
+        <span class="st-tab-label">{{ snag.status }}</span>
+      </span>
+      <h2 class="task-title">{{ snag.title }}</h2>
+      <div class="snag-head">
+        <span class="st-sev" [class]="snag.severity.toLowerCase()">
+          <svg width="20" height="20" aria-hidden="true"><use [attr.href]="'assets/icons.svg#' + severityIcons[snag.severity]" /></svg>
+          <span class="st-sev-label">{{ snag.severity }}</span>
+        </span>
+      </div>
+      @if (waiting(); as note) {
+        <p class="st-note">{{ note }}</p>
+      }
+
+      <dl class="facts">
+        <dt>Project</dt>
+        <dd><a [routerLink]="['/projects', snag.projectId, 'overview']">{{ snag.projectName }}</a></dd>
+        <dt>Location</dt><dd>{{ snag.location }}</dd>
+        <dt>Assigned to</dt><dd>{{ snag.assignedToName || 'Nobody yet' }}</dd>
+        <dt>Due</dt><dd>{{ dueText(snag) }}</dd>
+        <dt>Logged by</dt><dd>{{ snag.reportedByName }}, {{ dateTime(snag.createdAt) }}</dd>
+      </dl>
+
+      <div class="ba eq">
+        @for (photo of photos(); track photo.label) {
+          <figure>
+            <figcaption>{{ photo.label }}</figcaption>
+            @if (photo.url; as url) {
+              <button type="button" class="snag-photo-trigger" [attr.aria-label]="'Enlarge ' + photo.label.toLowerCase() + ' photo'" (click)="openPhoto(photo.label, viewer)">
+                <img class="photo-big" [src]="url | fileUrl" [alt]="photo.label + ' photo'" />
+              </button>
+            } @else {
+              <div class="photo-ph">No {{ photo.label.toLowerCase() }} photo yet</div>
+            }
+          </figure>
+        }
+      </div>
+
+      @if (canAssign() || canFix() || canCheck()) {
+        <div class="task-actions-row">
+          <div class="sticky-bar task-sticky">
+            <div class="st-acts snag-acts">
+              @if (canAssign()) {
+                <button type="button" class="st-btn main wide" [disabled]="busy()" (click)="openAction('assign')">Assign</button>
+              } @else if (canFix()) {
+                <input #afterPhoto type="file" accept="image/*" capture="environment" hidden (change)="markFixed($event)" />
+                <button type="button" class="st-btn main wide" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="afterPhoto.click()">
+                  <svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg>
+                  {{ busy() ? 'Uploading photo…' : 'Mark fixed with photo' }}
+                </button>
+              } @else {
+                <button type="button" class="st-btn main wide" [disabled]="busy()" (click)="verify()">Verify and close</button>
+                <button type="button" class="st-btn wide" [disabled]="busy()" (click)="openAction('reopen')">Reopen</button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </article>
+
+    <section class="box" aria-labelledby="snag-history">
+      <h3 class="mini-h" id="snag-history">History</h3>
+      <ol class="timeline">
+        @for (item of history(); track item.label; let last = $last) {
+          <li [class.now]="last">
+            <b>{{ item.label }}</b>
+            @if (item.date; as date) {
+              <time class="st-meta" [attr.datetime]="date">{{ dateTime(date) }}</time>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+
+  <dialog #viewer class="st-sheet" id="viewer" aria-labelledby="snag-viewer-caption" (close)="closeViewer()" (keydown)="viewerKey($event)">
+    <div class="sheet-head">
+      <h2 class="cap" id="snag-viewer-caption">
+        {{ viewerPhotos()[photoIndex()]?.label }} photo
+        @if (viewerPhotos().length > 1) {
+          · {{ photoIndex() + 1 }} of {{ viewerPhotos().length }}
+        }
+      </h2>
+      <button type="button" class="sheet-x" aria-label="Close photo" (click)="viewer.close()">
+        <svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-x" /></svg>
+      </button>
+    </div>
+    @if (viewerActive() && viewerPhotos()[photoIndex()]; as photo) {
+      <div #stage class="stage" [class.zoomed]="zoom() > 1" (pointerdown)="startPan($event, stage)" (pointermove)="movePan($event, stage, image)" (lostpointercapture)="endPan()">
+        <img #image class="photo-big" [src]="photo.url | fileUrl" [alt]="photo.label + ' photo'"
+          [style.transform]="'translate(' + pan().x + 'px, ' + pan().y + 'px) scale(' + zoom() + ')'"
+          (load)="photoState.set('ready')" (error)="photoState.set('failed')" />
+        @if (photoState() !== 'ready') {
+          <p class="note" role="status">{{ photoState() === 'failed' ? 'Photo could not load.' : 'Loading photo…' }}</p>
+        }
+      </div>
+      @if (viewerPhotos().length > 1) {
+        <div class="pager">
+          <button type="button" class="vw-btn" data-go="-1" aria-label="Previous photo" (click)="stepPhoto(-1)">‹</button>
+          <button type="button" class="vw-btn" data-go="1" aria-label="Next photo" (click)="stepPhoto(1)">›</button>
+        </div>
+      }
+      <div class="viewer-bar">
+        <div class="viewer-zoom" role="group" aria-label="Photo zoom">
+          <button type="button" class="vw-btn" aria-label="Zoom out" [disabled]="zoom() === 1" (click)="setZoom(zoom() - 0.5)">−</button>
+          <button type="button" class="vw-btn viewer-zlbl" aria-label="Reset zoom" [disabled]="zoom() === 1" (click)="setZoom(1)">{{ zoom() * 100 }}%</button>
+          <button type="button" class="vw-btn" aria-label="Zoom in" [disabled]="zoom() === 4" (click)="setZoom(zoom() + 0.5)">+</button>
+        </div>
+      </div>
     }
-    <dl class="facts">
-      <dt>Location</dt><dd>{{ s.location }}</dd>
-      <dt>Assigned to</dt><dd>{{ s.assignedToName ?? 'Nobody yet' }}</dd>
-      <dt>Due</dt><dd>{{ s.dueDate ? (s.dueDate | siteDate) : '-' }}</dd>
-      <dt>Logged by</dt><dd>{{ s.reportedByName }}, {{ s.createdAt | siteDate: true }}</dd>
-    </dl>
-    <div class="photo-row">
-      <figure><img [src]="s.photoUrl | fileUrl" alt="Before" /><figcaption>Before</figcaption></figure>
-      @if (s.afterPhotoUrl) {
-        <figure><img [src]="s.afterPhotoUrl | fileUrl" alt="After" /><figcaption>After</figcaption></figure>
-      }
-    </div>
-    <div class="st-acts">
-      @if (canAssign()) {
-        <button type="button" class="st-btn main" (click)="dialog.set('assign')">Assign</button>
-      }
-      @if (canFix()) {
-        <button type="button" class="st-btn main" (click)="dialog.set('fix')">Mark fixed</button>
-      }
-      @if (canCheck()) {
-        <button type="button" class="st-btn main" [disabled]="busy()" (click)="verify()">Verify and close</button>
-        <button type="button" class="st-btn" (click)="dialog.set('reopen')">Reopen</button>
-      }
-    </div>
-  </article>
+  </dialog>
 }
 
 @if (dialog() === 'assign') {
   <app-dialog title="Assign snag" [open]="true" (closed)="dialog.set('')">
     <form class="form" [formGroup]="assignForm" (ngSubmit)="assign()">
-      <div class="st-field">
-        <label for="a-user">Person</label>
-        <select class="st-input" id="a-user" formControlName="assignedToId">
-          <option [ngValue]="0">Choose a member</option>
-          @for (member of project()?.members ?? []; track member.userId) {
-            <option [ngValue]="member.userId">{{ member.fullName }}</option>
+      <div class="st-field search-select">
+        <label for="snag-detail-assignee">Assignee</label>
+        <input class="st-input" id="snag-detail-assignee" list="snag-detail-members" formControlName="assignee" placeholder="Search by name" autocomplete="off" required />
+        <button type="button" class="search-select-clear" aria-label="Clear selection" (click)="assignForm.controls.assignee.reset()">×</button>
+        <datalist id="snag-detail-members">
+          @for (member of memberOptions(); track member.id) {
+            <option [value]="member.label"></option>
           }
-        </select>
+        </datalist>
       </div>
-      <div class="st-field"><label for="a-due">Due date</label><input class="st-input" id="a-due" type="date" formControlName="dueDate" /></div>
+      <div class="st-field">
+        <label for="snag-detail-due">Due date</label>
+        <input class="st-input" id="snag-detail-due" type="date" formControlName="dueDate" required />
+      </div>
+      @if (actionError()) {
+        <p class="formerr" role="alert">{{ actionError() }}</p>
+      }
       <button class="st-btn main wide" type="submit" [disabled]="busy()">Assign</button>
     </form>
-  </app-dialog>
-}
-
-@if (dialog() === 'fix') {
-  <app-dialog title="Mark fixed" [open]="true" (closed)="dialog.set('')">
-    <app-photo-picker label="After photo" (filesChange)="setAfterPhoto($event)" />
-    <button type="button" class="st-btn main wide" [disabled]="busy()" (click)="markFixed()">Mark fixed</button>
   </app-dialog>
 }
 
@@ -66,11 +157,15 @@
   <app-dialog title="Reopen snag" [open]="true" (closed)="dialog.set('')">
     <form class="form" [formGroup]="reopenForm" (ngSubmit)="reopen()">
       <div class="st-field">
-        <label for="o-reason">Reason</label><textarea class="st-input" id="o-reason" rows="3" formControlName="reason"></textarea>
+        <label for="snag-detail-reason">Reason</label>
+        <textarea class="st-input" id="snag-detail-reason" formControlName="reason" required minlength="3" maxlength="1000"></textarea>
         @if (reopenForm.controls.reason.touched && reopenForm.controls.reason.invalid) {
           <span class="err">Write a reason of 3 to 1000 characters.</span>
         }
       </div>
+      @if (actionError()) {
+        <p class="formerr" role="alert">{{ actionError() }}</p>
+      }
       <button class="st-btn main wide" type="submit" [disabled]="busy()">Reopen</button>
     </form>
   </app-dialog>

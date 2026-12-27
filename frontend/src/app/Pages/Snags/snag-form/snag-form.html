@@ -1,22 +1,112 @@
-<form class="form box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <h2>New snag</h2>
-  <div class="st-field">
-    <label for="s-title">Title (3 characters or more)</label><input class="st-input" id="s-title" formControlName="title" />
-    @if (form.controls.title.errors?.['server']; as message) {
-      <span class="err">{{ message }}</span>
+@if (!loading() && !loadError() && !projects().length) {
+  <p class="empty">No open projects to log a snag in.</p>
+} @else {
+  <form class="form snag-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="st-field snag-project">
+      <label for="snag-project">Project</label>
+      <select class="st-input" id="snag-project" [value]="selectedProjectId()" [disabled]="loading() || !!loadError() || saving()" (change)="selectProject($event)" required>
+        @if (!selectedProjectId()) {
+          <option value="">{{ loading() ? 'Loading projects…' : 'Choose a project' }}</option>
+        }
+        @for (project of projects(); track project.id) {
+          <option [value]="project.id" [selected]="project.id === selectedProjectId()">{{ project.name }}</option>
+        }
+      </select>
+      @if (!loading() && !loadError() && !selectedProjectId()) {
+        <span class="hint">That project is closed or unavailable. Choose an open project before logging.</span>
+      }
+    </div>
+
+    <div class="st-field snag-photo">
+      <label id="snag-photo-label" for="snag-photo">Photo of the problem <span class="hint">(required, camera only, JPG, up to 2 MB)</span></label>
+      <input #photoInput class="pick-in" id="snag-photo" type="file" accept="image/*" capture="environment" tabindex="-1" (change)="choosePhoto($event)" />
+      @if (photo(); as image) {
+        <div class="st-photos">
+          <div class="st-photo">
+            <img [src]="image.preview" alt="Chosen photo" />
+            <button type="button" aria-label="Remove photo" [disabled]="saving() || preparingPhoto()" (click)="clearPhoto()">
+              <svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-x" /></svg>
+            </button>
+          </div>
+          <span class="st-why">{{ image.file.size / 1024 | number:'1.0-0' }} KB</span>
+        </div>
+      }
+      <div class="photo-btns">
+        <button type="button" class="st-btn photo-pick" aria-describedby="snag-photo-label" [disabled]="preparingPhoto() || saving()" (click)="photoInput.click()">
+          <svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg>
+          <span>{{ preparingPhoto() ? 'Preparing photo…' : photo() ? 'Retake photo' : 'Take photo' }}</span>
+        </button>
+      </div>
+      @if (photoError()) {
+        <span class="err snag-photo-error" role="alert">{{ photoError() }}</span>
+      }
+    </div>
+
+    <div class="st-field snag-location" [class.error]="form.controls.location.touched && form.controls.location.invalid">
+      <label for="snag-location">Where on site</label>
+      <input class="st-input" id="snag-location" formControlName="location" required minlength="2" maxlength="200" placeholder="Level 2, near stair B" />
+      @if (form.controls.location.errors?.['server']; as message) {
+        <span class="err">{{ message }}</span>
+      }
+    </div>
+
+    <div class="st-field snag-description" [class.error]="form.controls.title.touched && form.controls.title.invalid">
+      <label for="snag-description">What is wrong</label>
+      <textarea class="st-input" id="snag-description" formControlName="title" rows="3" required minlength="3" maxlength="200"></textarea>
+      @if (form.controls.title.errors?.['server']; as message) {
+        <span class="err">{{ message }}</span>
+      }
+    </div>
+
+    @if (canAssign()) {
+      <div class="snag-assignment">
+        <div class="st-field search-select">
+          <label for="snag-engineer">Site engineer</label>
+          <input class="st-input" id="snag-engineer" list="snag-engineers" autocomplete="off" placeholder="Search by name" [value]="engineerName()" [disabled]="saving()" (input)="searchEngineers($event)" />
+          <datalist id="snag-engineers">
+            @for (engineer of engineers(); track engineer.id) {
+              <option [value]="engineer.label"></option>
+            }
+          </datalist>
+          <button type="button" class="search-select-clear" aria-label="Clear selection" [disabled]="saving()" (click)="clearEngineer()">×</button>
+        </div>
+        <p class="st-why">Leave “Assign later” selected to log this snag as Open. You can assign it from the snag page.</p>
+        @if (engineerError()) {
+          <p class="formerr" role="alert">{{ engineerError() }}</p>
+        }
+        <div class="st-field">
+          <label for="snag-due-date">Due date</label>
+          <input class="st-input" id="snag-due-date" type="date" formControlName="dueDate" [min]="today" [required]="!!assignee()" />
+        </div>
+      </div>
     }
-  </div>
-  <div class="st-field"><label for="s-loc">Location on site</label><input class="st-input" id="s-loc" formControlName="location" /></div>
-  <div class="st-field">
-    <label for="s-sev">Severity</label>
-    <select class="st-input" id="s-sev" formControlName="severity">
-      <option>Minor</option><option>Major</option><option>Critical</option>
-    </select>
-  </div>
-  <app-photo-picker label="Photo of the problem" (filesChange)="setPhoto($event)" />
-  @if (error()) {
-    <p class="formerr" role="alert">{{ error() }}</p>
-  }
-  <button class="st-btn main wide" type="submit" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Log snag' }}</button>
-  <a class="st-btn" [routerLink]="['/projects', projectId(), 'snags']">Cancel</a>
-</form>
+
+    <fieldset class="st-field snag-severity">
+      <legend>Severity</legend>
+      <div class="st-choice sev-choice">
+        @for (severity of severities; track severity.name) {
+          <input type="radio" formControlName="severity" [id]="'snag-sev-' + severity.name" [value]="severity.name" [attr.value]="severity.name" />
+          <label [for]="'snag-sev-' + severity.name">
+            <span class="sev-name">
+              <svg width="24" height="24" aria-hidden="true"><use [attr.href]="'assets/icons.svg#' + severity.icon" /></svg>
+              {{ severity.name }}
+            </span>
+            <span class="sev-hint">{{ severity.hint }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (loadError() || error()) {
+      <p class="formerr" role="alert">{{ loadError() || error() }}</p>
+    }
+
+    <div class="sticky-bar">
+      <div class="st-acts">
+        <button class="st-btn main wide" type="submit" [disabled]="loading() || !!loadError() || saving() || preparingPhoto()">{{ saving() ? 'Saving…' : 'Submit snag' }}</button>
+        <a class="st-btn quiet" [routerLink]="['/projects', projectId(), 'snags']">Cancel</a>
+      </div>
+      <span class="st-why">{{ assignee() ? 'The snag will be assigned after it is logged.' : 'The snag starts as Open and the project manager is told.' }}</span>
+    </div>
+  </form>
+}

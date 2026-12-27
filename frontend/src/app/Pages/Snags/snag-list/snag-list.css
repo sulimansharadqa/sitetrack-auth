@@ -1,0 +1,27 @@
+﻿:host {
+  min-width: 0;
+  padding-top: 9px;
+}
+
+.snag-top:first-child {
+  margin-top: 32px;
+}
+
+.snag-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.snag-empty p {
+  margin: 0;
+}
+
+.snag-table-scroll {
+  overflow-x: auto;
+}
+
+.snag-results app-pagination {
+  display: block;
+  margin-top: 16px;
+}

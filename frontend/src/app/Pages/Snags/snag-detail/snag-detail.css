@@ -1,0 +1,34 @@
+﻿/* The detail route uses the shell back link in place of the project tabs. */
+app-project-layout:has(> app-snag-detail) > .tabbar {
+  display: none;
+}
+
+app-snag-detail .snag-detail:first-child {
+  margin-top: calc(1lh + 14px);
+}
+
+app-snag-detail .snag-read-only {
+  margin: 0;
+}
+
+app-snag-detail .ba.eq {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+app-snag-detail .snag-photo-trigger {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+app-snag-detail .snag-photo-trigger img {
+  display: block;
+}
+
+app-snag-detail .search-select .st-input {
+  padding-right: 80px;
+}
