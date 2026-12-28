@@ -9,6 +9,7 @@ namespace SiteTrack.Infra.Service
     public class ProjectMemberService(
         IProjectMemberRepository projectMemberRepository,
         IUserRepository userRepository,
+        IProjectRepository projectRepository,
         IAuditService auditService)
         : IProjectMemberService
     {
@@ -95,7 +96,7 @@ namespace SiteTrack.Infra.Service
                 "Member Added",
                 "Project",
                 projectId,
-                $"User ID {userId} was added to project {projectId} with project role '{projectRole.Trim()}'.");
+                $"'{targetUser.FullName}' was added to project '{await GetProjectNameAsync(projectId)}' with project role '{projectRole.Trim()}'.");
         }
 
         // Removes a user from a project.
@@ -149,15 +150,25 @@ namespace SiteTrack.Infra.Service
             if (result)
             {
                 // Record the audit event only after successful removal.
+                var removedUser = await userRepository.GetByIdAsync(userId);
+
                 await auditService.LogAsync(
                     requesterId,
                     "Member Removed",
                     "Project",
                     projectId,
-                    $"User ID {userId} was removed from project {projectId}.");
+                    $"'{removedUser?.FullName}' was removed from project '{await GetProjectNameAsync(projectId)}'.");
             }
 
             return result;
+        }
+
+        // Gets the project name used in audit details.
+        private async Task<string> GetProjectNameAsync(int projectId)
+        {
+            var project = await projectRepository.GetByIdAsync(projectId);
+
+            return project?.Name ?? string.Empty;
         }
 
         // Gets all members of a project.

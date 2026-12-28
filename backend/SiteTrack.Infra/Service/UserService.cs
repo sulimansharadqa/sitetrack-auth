@@ -19,7 +19,9 @@ namespace SiteTrack.Infra.Service
         IAuditService auditService)
         : IUserService
     {
-        public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto)
+        public async Task<UserResponseDto> CreateUserAsync(
+            CreateUserRequestDto dto,
+            int performedByUserId)
         {
             var validationResult = await createValidator.ValidateAsync(dto);
 
@@ -62,6 +64,13 @@ namespace SiteTrack.Infra.Service
                 throw new InvalidOperationException(
                     "User could not be retrieved after creation.");
             }
+
+            await auditService.LogAsync(
+                performedByUserId,
+                "User Created",
+                "User",
+                createdUser.Id,
+                $"Account for '{createdUser.FullName}' was created with role '{createdUser.Role?.Name ?? "Unknown"}'.");
 
             return UserMapping.ToResponseDto(createdUser);
         }
@@ -232,7 +241,7 @@ namespace SiteTrack.Infra.Service
                "Role Changed",
                 "User",
                userId,
-             $"Role changed from '{oldRoleName}' to '{newRoleName}'.");
+             $"Role of '{updatedUser.FullName}' changed from '{oldRoleName}' to '{newRoleName}'.");
 
             return UserMapping.ToResponseDto(updatedUser);
         }
@@ -286,7 +295,16 @@ namespace SiteTrack.Infra.Service
                     "Account Deactivated",
                     "User",
                     userId,
-                    "User account was deactivated.");
+                    $"Account of '{user.FullName}' was deactivated.");
+            }
+            else if (!wasActive && isActive)
+            {
+                await auditService.LogAsync(
+                    performedByUserId,
+                    "Account Reactivated",
+                    "User",
+                    userId,
+                    $"Account of '{user.FullName}' was reactivated.");
             }
 
             return true;

@@ -167,7 +167,7 @@ namespace SiteTrack.Infra.Service
 
 
         // Delete project (Admin only)
-        public async Task DeleteAsync(int id, string currentUserRole)
+        public async Task DeleteAsync(int id, int currentUserId, string currentUserRole)
         {
             if (!string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase))
                 throw new ForbiddenException("Only administrators can delete a project.");
@@ -179,6 +179,13 @@ namespace SiteTrack.Infra.Service
                 throw new BadRequestException("Completed project is read-only.");
 
             await projectRepository.DeleteAsync(id);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Project Deleted",
+                "Project",
+                id,
+                $"Project '{project.Name}' with code '{project.Code}' was deleted.");
         }
 
         // Helper: Throws 403 Forbidden if user is not Admin or a project member/manager

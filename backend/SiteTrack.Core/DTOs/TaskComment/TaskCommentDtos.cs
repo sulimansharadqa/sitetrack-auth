@@ -1,4 +1,7 @@
-﻿namespace SiteTrack.Core.DTOs
+﻿using SiteTrack.Core.Enums;
+using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
+
+namespace SiteTrack.Core.DTOs
 {
     // Comment content provided by the user.
     public record CreateTaskCommentDto(
@@ -19,7 +22,8 @@
         string? AuthorPhotoUrl,
         string Text,
         DateTime CreatedAt,
-        DateTime? UpdatedAt
+        DateTime? UpdatedAt,
+        string? AuthorRole
     );
 
     // Parameters for querying task comments with optional filters and pagination.
@@ -44,6 +48,11 @@
         string? AuthorPhotoUrl,
         string Text,
         DateTime CreatedAt,
-        DateTime? UpdatedAt
+        DateTime? UpdatedAt,
+        string? AuthorRole,
+        string ProjectCode,
+        ProjectStatus? ProjectStatus,
+        TaskStatus? TaskStatus,
+        bool IsTaskOverdue
     );
 }

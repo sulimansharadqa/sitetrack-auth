@@ -35,7 +35,7 @@ namespace SiteTrack.API.Controllers
         public async Task<ActionResult<UserResponseDto>> CreateUser(
             [FromBody] CreateUserRequestDto dto)
         {
-            var result = await _userService.CreateUserAsync(dto);
+            var result = await _userService.CreateUserAsync(dto, GetCurrentUserId());
 
             return CreatedAtAction(
                 nameof(GetUserById),
