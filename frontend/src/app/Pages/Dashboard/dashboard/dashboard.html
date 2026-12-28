@@ -1,0 +1,566 @@
+<div class="dash-head">
+  <p id="dash-lead">{{ dashLead() }}</p>
+  <div id="export">
+    <button
+      type="button"
+      class="st-btn main"
+      id="exportBtn"
+      data-write
+      [hidden]="!exportProjects().length || exportLoadError()"
+      [disabled]="!network.online()"
+      (click)="openExport()"
+    >
+      Export progress report
+    </button>
+    <p class="st-note" id="export-err" role="alert" [hidden]="!exportLoadError()">
+      Could not load projects for export.
+      <button type="button" class="st-btn desk" id="export-retry" (click)="loadExportProjects()">Retry</button>
+    </p>
+  </div>
+</div>
+
+<div id="kpis">
+  @if (kpiLoading()) {
+    <div class="st-skel" role="status" aria-label="Loading">
+      <i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+    </div>
+  } @else if (kpiError()) {
+    <div class="st-state">
+      <b>{{ kpiError() }}</b>
+      <p>Check your signal, then try again.</p>
+      <button type="button" class="st-btn desk" (click)="loadKpis()">Retry</button>
+    </div>
+  } @else if (kpis(); as k) {
+    <div class="st-figs">
+      <a class="st-fig" routerLink="/projects" [queryParams]="{ status: 'Active' }">
+        <span class="v">{{ k.activeProjectsCount }}</span>
+        <span class="l">Active projects</span>
+      </a>
+      <a
+        class="st-fig"
+        [class.warn]="k.overdueTasksCount > 0"
+        href="#projects-h"
+        data-kf="overdue"
+        (click)="setProjFilter($event, 'overdue')"
+      >
+        <span class="v">{{ k.overdueTasksCount }}</span>
+        <span class="l">Overdue tasks</span>
+        <span class="sub">past their due date</span>
+      </a>
+      <a class="st-fig" href="#projects-h" data-kf="snags" (click)="setProjFilter($event, 'snags')">
+        <span class="v">{{ k.openSnagsCount }}</span>
+        <span class="l">Open snags</span>
+        <span class="sub">not closed yet</span>
+      </a>
+      <a class="st-fig wide" href="#projects-h" data-kf="" (click)="setProjFilter($event, '')">
+        <span class="v">{{ k.averageProgressPercent }}%</span>
+        <span>
+          <span class="l">Average progress of active projects</span>
+          <span class="st-meter" aria-hidden="true">
+            <span [style.--progress.%]="k.averageProgressPercent"></span>
+          </span>
+        </span>
+      </a>
+    </div>
+  }
+</div>
+
+<div id="decide" role="region" aria-label="Needs your decision" tabindex="-1">
+  @if (workLoading()) {
+    <div class="st-skel" role="status" aria-label="Loading">
+      <i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+    </div>
+  } @else if (workError()) {
+    <div class="st-state">
+      <b>{{ workError() }}</b>
+      <p>Check your signal, then try again.</p>
+      <button type="button" class="st-btn desk" (click)="loadWork()">Retry</button>
+    </div>
+  } @else {
+    @if (failedProjects().length) {
+      <p class="st-note" role="alert">
+        <span class="decide-fail-msg">Could not load {{ failedProjects().join(', ') }}.</span>
+        <button type="button" class="st-btn desk" (click)="loadWork()">Retry</button>
+      </p>
+    }
+    @if (waiting().length) {
+      @if (decideProjectOptions().length > 1) {
+        <div class="decide-filter">
+          <label for="decideProj">Project</label>
+          <select
+            id="decideProj"
+            class="st-input"
+            [value]="queueProj()"
+            (change)="queueProj.set($any($event.target).value)"
+          >
+            <option value="">All projects ({{ waiting().length }})</option>
+            @for (opt of decideProjectOptions(); track opt.id) {
+              <option [value]="opt.id">{{ opt.name }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="rack">
+        @for (slot of decisionSlots(); track slot.key) {
+          <section class="st-slot" [attr.data-slot]="slot.key">
+            <h2>
+              <span class="slot-title">{{ slot.title }}</span>
+              <span class="slot-count">{{ slot.all.length }}</span>
+            </h2>
+            <div class="slot-items">
+              @for (item of slot.shown; track item.kind + '-' + item.x.id) {
+                <div class="st-card">
+                  <span class="st-tab" [class]="statusTabClass(item)">
+                    <svg width="16" height="16" aria-hidden="true">
+                      <use [attr.href]="'assets/icons.svg#' + statusTabIcon(item)" />
+                    </svg>
+                    <span class="st-tab-label">{{ item.x.status | enumLabel }}</span>
+                  </span>
+
+                  <h3 [id]="'d-' + item.kind + '-' + item.x.id">
+                    <a [routerLink]="itemLink(item)">{{ item.x.title }}</a>
+                  </h3>
+                  <p class="st-meta card-proj">{{ item.x.projectName }}</p>
+                  <p class="st-meta card-meta">
+                    @if (item.kind === 'task') {
+                      <span [class]="'st-prio ' + item.x.priority.toLowerCase()">
+                        {{ item.x.priority }} priority
+                      </span>
+                    } @else {
+                      <span [class]="'st-sev ' + item.x.severity.toLowerCase()">
+                        <svg width="16" height="16" aria-hidden="true">
+                          <use [attr.href]="'assets/icons.svg#' + sevIcon(item.x.severity)" />
+                        </svg>
+                        {{ item.x.severity }}
+                      </span>
+                    }
+                    <span class="st-due" [class.late]="isLate(item)">
+                      <svg width="16" height="16" aria-hidden="true">
+                        <use href="assets/icons.svg#i-clock" />
+                      </svg>
+                      {{ dueLabel(item) }}
+                    </span>
+                  </p>
+                  <p class="st-meta card-who">
+                    {{ item.kind === 'snag' ? 'Assigned to ' : '' }}{{ whoLabel(item) }}
+                  </p>
+                  @if (item.kind === 'task' && item.x.status === 'Blocked') {
+                    <p class="st-meta card-blocker">
+                      Blocked: {{ item.x.returnReason || 'No reason recorded' }}
+                    </p>
+                  }
+                  @if (item.kind === 'snag') {
+                    <div class="ba">
+                      @if (item.x.photoUrl) {
+                        <button
+                          type="button"
+                          class="photo-ph"
+                          [style.backgroundImage]="'url(' + (item.x.photoUrl | fileUrl) + ')'"
+                          [attr.aria-label]="'Open before photo of ' + item.x.title"
+                          (click)="openSnagPhotos(item.x, 0)"
+                        >
+                          <span>Before</span>
+                        </button>
+                      } @else {
+                        <div class="photo-ph ph-empty">No before photo</div>
+                      }
+                      @if (item.x.afterPhotoUrl) {
+                        <button
+                          type="button"
+                          class="photo-ph"
+                          [style.backgroundImage]="'url(' + (item.x.afterPhotoUrl | fileUrl) + ')'"
+                          [attr.aria-label]="'Open after photo of ' + item.x.title"
+                          (click)="openSnagPhotos(item.x, 1)"
+                        >
+                          <span>After</span>
+                        </button>
+                      } @else {
+                        <div class="photo-ph ph-empty">No after photo</div>
+                      }
+                    </div>
+                  }
+                  <div class="st-acts">
+                    @for (actKey of cardActions(item); track actKey; let idx = $index) {
+                      <button
+                        type="button"
+                        [class]="idx === 0 ? 'st-btn main' : 'st-btn'"
+                        [attr.data-act]="actKey"
+                        [attr.data-kind]="item.kind"
+                        [attr.data-id]="item.x.id"
+                        [attr.aria-describedby]="'d-' + item.kind + '-' + item.x.id"
+                        data-write
+                        [disabled]="!network.online()"
+                        (click)="openDecision(item, actKey)"
+                      >
+                        {{ actionLabel(actKey) }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            @if (!slot.all.length) {
+              <p class="slot-empty">{{ slot.none }}</p>
+            }
+            @if (slot.all.length > slot.shown.length) {
+              <button type="button" class="st-btn wide" [attr.data-all]="slot.key" (click)="expandSlot(slot.key)">
+                Show all {{ slot.all.length }}
+              </button>
+            }
+          </section>
+        }
+      </div>
+    } @else if (!failedProjects().length) {
+      <div class="st-state"><b>Nothing waits on you.</b></div>
+    }
+  }
+</div>
+
+<div class="lower">
+  <div id="charts">
+    @if (chartLoading()) {
+      <div class="st-skel" role="status" aria-label="Loading">
+        <i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+      </div>
+    } @else if (chartError()) {
+      <div class="st-state">
+        <b>{{ chartError() }}</b>
+        <p>Check your signal, then try again.</p>
+        <button type="button" class="st-btn desk" (click)="loadCharts()">Retry</button>
+      </div>
+    } @else if (charts()) {
+      <div class="chart-grid">
+        <section class="panel">
+          <h2>Tasks completed per week</h2>
+          <p class="st-meta chart-sub">Last 8 weeks</p>
+          <div class="chart-content">
+            @if (velocityTotal() > 0) {
+              <div class="chart-box">
+                <canvas
+                  id="velocity"
+                  baseChart
+                  type="line"
+                  [data]="velocityData()"
+                  [options]="velocityOptions"
+                  role="img"
+                  aria-label="Tasks completed per week. The same numbers are in the table below."
+                ></canvas>
+              </div>
+              <details>
+                <summary>Show as table</summary>
+                <div class="table-wrap">
+                  <table>
+                    <caption>Tasks completed per week</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Week</th>
+                        <th scope="col">Tasks completed</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (w of velocityRows(); track w.weekStart) {
+                        <tr>
+                          <th scope="row">{{ weekRange(w.weekStart) }}</th>
+                          <td>{{ w.completedCount }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row">Total, 8 weeks</th>
+                        <td>{{ velocityTotal() }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </details>
+            } @else {
+              <div class="st-state"><b>No tasks completed in the last 8 weeks.</b></div>
+            }
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Open snags by severity</h2>
+          <p class="st-meta chart-sub">
+            Snags not yet closed, per project. Projects with none are not listed.
+          </p>
+          <div class="chart-content">
+            @if (sortedSeverity().length) {
+              <p class="sev-sum">{{ openSnagTotal() }} open, {{ criticalSnagTotal() }} Critical</p>
+              <p class="sev-key">
+                @for (s of sevs; track s.label) {
+                  <span [class]="'st-sev ' + s.key">
+                    <svg width="20" height="20" aria-hidden="true">
+                      <use [attr.href]="'assets/icons.svg#i-sev' + s.iconNum" />
+                    </svg>
+                    <span class="st-sev-label">{{ s.label }}</span>
+                  </span>
+                }
+              </p>
+              <div class="chart-box" [style.height.px]="severityChartHeight()">
+                <canvas
+                  id="bySeverity"
+                  baseChart
+                  type="bar"
+                  [data]="severityData()"
+                  [options]="severityOptions"
+                  [plugins]="severityPlugins"
+                  role="img"
+                  [attr.aria-label]="
+                    'Open snags by severity: ' +
+                    openSnagTotal() +
+                    ' open, ' +
+                    criticalSnagTotal() +
+                    ' Critical. The same numbers are in the table below.'
+                  "
+                ></canvas>
+              </div>
+              <details>
+                <summary>Show as table</summary>
+                <div class="table-wrap">
+                  <table>
+                    <caption>Open snags by severity</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Project</th>
+                        @for (s of sevs; track s.label) {
+                          <th scope="col">
+                            <span [class]="'sev-th ' + s.key">
+                              <svg width="16" height="16" aria-hidden="true">
+                                <use [attr.href]="'assets/icons.svg#i-sev' + s.iconNum" />
+                              </svg>
+                              {{ s.label }}
+                            </span>
+                          </th>
+                        }
+                        <th scope="col">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of sortedSeverity(); track r.projectId) {
+                        <tr>
+                          <th scope="row">
+                            <a [routerLink]="['/projects', r.projectId, 'snags']">{{ r.projectName }}</a>
+                          </th>
+                          <td>{{ r.critical }}</td>
+                          <td>{{ r.major }}</td>
+                          <td>{{ r.minor }}</td>
+                          <td>{{ snagRowTotal(r) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            } @else {
+              <div class="st-state"><b>No open snags.</b></div>
+            }
+          </div>
+        </section>
+      </div>
+    }
+  </div>
+
+  <section class="panel">
+    <h2 id="projects-h">Projects</h2>
+    <div id="projects">
+      @if (workLoading()) {
+        <div class="st-skel" role="status" aria-label="Loading">
+          <i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+        </div>
+      } @else if (workError()) {
+        <!-- Error already shown in #decide; projects list stays empty like template -->
+      } @else if (!allProjects().length) {
+        <div class="st-state">
+          <b>No projects yet</b>
+          <a class="st-btn main" routerLink="/projects/new">New project</a>
+        </div>
+      } @else {
+        @if (projFilter()) {
+          <p class="st-meta">
+            <span class="proj-filter-msg">
+              Filtered by {{ projFilter() === 'overdue' ? 'overdue tasks' : 'open snags' }}.
+            </span>
+            <button type="button" class="st-btn desk" id="clearProjFilter" (click)="projFilter.set('')">
+              Show all
+            </button>
+          </p>
+        }
+        @if (filteredProjectRows().length) {
+          <ul class="proj-rows">
+            @for (row of filteredProjectRows(); track row.p.id) {
+              <li>
+                <a class="name" [routerLink]="['/projects', row.p.id, 'overview']">{{ row.p.name }}</a>
+                <span class="st-tab chip" [class]="projectTabClass(row.p.status)">
+                  <svg width="16" height="16" aria-hidden="true">
+                    <use [attr.href]="'assets/icons.svg#' + projectTabIcon(row.p.status)" />
+                  </svg>
+                  <span class="st-tab-label">{{ row.p.status | enumLabel }}</span>
+                </span>
+                <div class="st-meter" aria-hidden="true">
+                  <span [style.--progress.%]="row.p.progressPercent"></span>
+                </div>
+                <span class="proj-pct">{{ row.p.progressPercent }}% done</span>
+                <span class="st-meta proj-meta">
+                  <a
+                    [class]="row.late > 0 ? 'st-due late' : 'proj-late'"
+                    [routerLink]="['/projects', row.p.id, 'tasks']"
+                  >
+                    {{ countLabel(row.late, 'overdue task') }}
+                  </a>
+                  <a class="proj-snags" [routerLink]="['/projects', row.p.id, 'snags']">
+                    {{ countLabel(row.open, 'open snag') }}
+                  </a>
+                  @if (slipStatus(row.p); as slip) {
+                    <span [class]="slip.cls">{{ slip.text }}</span>
+                  }
+                  <span class="proj-end">Ends {{ row.p.plannedEndDate | siteDate }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="st-meta">No matching projects.</p>
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<dialog
+  #decisionDialog
+  class="st-sheet"
+  aria-labelledby="sheet-title"
+  (close)="onDecisionClosed()"
+  (pointerdown)="onDialogPointerDown('decision', $event)"
+  (click)="onDialogClick('decision', $event)"
+>
+  @if (decisionTarget(); as target) {
+    @if (activeDecisionConfig(); as cfg) {
+      <div class="sheet-head">
+        <h2 id="sheet-title">{{ decisionDialogTitle() }}</h2>
+        <button type="button" class="sheet-x" data-close aria-label="Close" (click)="closeDecision()">×</button>
+      </div>
+      <form class="form sheet-form" novalidate (submit)="$event.preventDefault(); submitDecision()">
+        <div class="sheet-body">
+          @if (decisionSubmitError()) {
+            <p class="formerr on" role="alert">{{ decisionSubmitError() }}</p>
+          } @else {
+            <p class="formerr" role="alert"></p>
+          }
+          <div class="decide-sheet-body">
+            <p class="st-meta decide-effect">{{ target.item.x.projectName }}. {{ cfg.effect }}</p>
+            @if (target.item.kind === 'task' && target.item.x.status === 'Blocked' && target.item.x.returnReason) {
+              <p class="st-meta decide-blocker">Blocker: {{ target.item.x.returnReason }}</p>
+            }
+            @if (cfg.required) {
+              <div class="st-field decide-reason-field" [class.error]="!!decisionReasonError()">
+                <label for="f-reason">Reason</label>
+                <textarea
+                  class="st-input"
+                  id="f-reason"
+                  name="reason"
+                  [required]="!!cfg.required"
+                  [attr.minlength]="cfg.minlength ?? null"
+                  [attr.maxlength]="cfg.maxlength ?? null"
+                  [attr.aria-invalid]="decisionReasonError() ? 'true' : null"
+                  [attr.aria-describedby]="decisionReasonError() ? 'f-reason-err' : null"
+                  [value]="decisionReason()"
+                  (input)="decisionReason.set($any($event.target).value); decisionReasonError.set('')"
+                ></textarea>
+                @if (decisionReasonError()) {
+                  <span class="err" id="f-reason-err" aria-live="polite">
+                    <svg width="18" height="18" aria-hidden="true">
+                      <use href="assets/icons.svg#i-alert" />
+                    </svg>
+                    <span class="err-msg">{{ decisionReasonError() }}</span>
+                  </span>
+                }
+              </div>
+              @if (cfg.hint) {
+                <p class="st-meta decide-hint">{{ cfg.hint }}</p>
+              }
+            }
+          </div>
+        </div>
+        <div class="st-acts sheet-foot">
+          <button
+            class="st-btn main wide"
+            type="submit"
+            [disabled]="!network.online() || decisionBusy()"
+            [attr.aria-busy]="decisionBusy() ? 'true' : null"
+          >
+            {{ cfg.label }}
+          </button>
+          <button class="st-btn" type="button" data-close (click)="closeDecision()">Cancel</button>
+        </div>
+      </form>
+    }
+  }
+</dialog>
+
+<dialog
+  #exportDialog
+  class="st-sheet"
+  aria-labelledby="ex-h"
+  (close)="exportOpen.set(false)"
+  (pointerdown)="onDialogPointerDown('export', $event)"
+  (click)="onDialogClick('export', $event)"
+>
+  <div class="sheet-head">
+    <h2 id="ex-h">Export progress report</h2>
+    <button type="button" class="sheet-x" data-close aria-label="Close" (click)="closeExport()">×</button>
+  </div>
+  <div class="sheet-body export-sheet">
+    <div class="st-field">
+      <label for="f-exportProject">Project</label>
+      <select
+        class="st-input"
+        id="f-exportProject"
+        name="exportProject"
+        [value]="selectedExportProjectId() ?? ''"
+        (change)="onExportProjectChange($any($event.target).value)"
+      >
+        @for (p of exportProjects(); track p.id) {
+          <option [value]="p.id">{{ p.name }} ({{ p.status | enumLabel }})</option>
+        }
+      </select>
+    </div>
+    <p class="st-meta">
+      Project details, progress, tasks by status, overdue tasks, open snags and the last 7 daily reports.
+    </p>
+  </div>
+  <div class="sheet-foot">
+    <button
+      type="button"
+      class="st-btn wide"
+      data-ex="Pdf"
+      data-write
+      [disabled]="!network.online() || exportBusy().pdf"
+      [attr.aria-busy]="exportBusy().pdf ? 'true' : null"
+      (click)="runExport('pdf')"
+    >
+      @if (exportBusy().pdf) {
+        <i class="spin" aria-hidden="true"></i>Preparing PDF…
+      } @else {
+        Export PDF
+      }
+    </button>
+    <button
+      type="button"
+      class="st-btn wide"
+      data-ex="Excel"
+      data-write
+      [disabled]="!network.online() || exportBusy().excel"
+      [attr.aria-busy]="exportBusy().excel ? 'true' : null"
+      (click)="runExport('excel')"
+    >
+      @if (exportBusy().excel) {
+        <i class="spin" aria-hidden="true"></i>Preparing Excel…
+      } @else {
+        Export Excel
+      }
+    </button>
+  </div>
+</dialog>
