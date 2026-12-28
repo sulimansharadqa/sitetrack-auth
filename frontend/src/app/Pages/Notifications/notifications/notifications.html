@@ -1,0 +1,126 @@
+<div class="notes-head">
+  <p id="count" role="status" aria-live="polite" aria-atomic="true" [attr.aria-busy]="loading() ? 'true' : null">{{ countText() }}</p>
+  <button type="button" class="st-btn desk" id="all" [disabled]="!network.online() || unreadTotal() === 0 || markingAll()" [attr.aria-busy]="markingAll() ? 'true' : null" (click)="markAll()">Mark all read</button>
+</div>
+
+@if (items().length) {
+  <div class="notes-filters" id="filters">
+    <div class="notes-filter-row">
+      <span class="notes-filter-label" id="nf-status">Status</span>
+      <div class="focus" role="group" aria-labelledby="nf-status">
+        <button type="button" class="focus-chip" [attr.aria-pressed]="statusFilter() === ''" (click)="setStatus('')">
+          <b>{{ items().length }}</b> All
+        </button>
+        <button type="button" class="focus-chip" [attr.aria-pressed]="statusFilter() === 'unread'" (click)="setStatus('unread')">
+          <b>{{ unreadTotal() }}</b> Unread
+        </button>
+        <button type="button" class="focus-chip" [attr.aria-pressed]="statusFilter() === 'read'" (click)="setStatus('read')">
+          <b>{{ readTotal() }}</b> Read
+        </button>
+      </div>
+    </div>
+    @if (visibleCats().length > 1) {
+      <div class="notes-filter-row" id="nf-cat-row">
+        <span class="notes-filter-label" id="nf-cat">Category</span>
+        <div class="focus" role="group" aria-labelledby="nf-cat">
+          @for (cat of visibleCats(); track cat.key) {
+            <button type="button" class="focus-chip" [attr.aria-pressed]="catFilter() === cat.key" (click)="toggleCat(cat.key)">
+              <b>{{ cat.count }}</b> <span class="chip-label">{{ cat.plural }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<div id="list">
+  @if (loading() && !items().length) {
+    <div class="st-skel" role="status" aria-label="Loading">
+      <i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+    </div>
+  } @else if (error() && !items().length) {
+    <div class="st-state">
+      <b>{{ error() }}</b>
+      <p>Check your signal, then try again.</p>
+      <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+    </div>
+  } @else if (!items().length) {
+    <div class="st-state">
+      <b>You're all caught up.</b>
+    </div>
+  } @else if (statusFilter() === 'unread' && !unread().length) {
+    <div class="st-state">
+      <b>Nothing unread.</b>
+      <button type="button" class="st-btn desk" (click)="clearFilters()">Show all</button>
+    </div>
+  } @else if (statusFilter() === 'read' && !read().length) {
+    <div class="st-state">
+      <b>No read notifications.</b>
+      <button type="button" class="st-btn desk" (click)="clearFilters()">Show all</button>
+    </div>
+  } @else if (!byCat().length) {
+    <div class="st-state">
+      <b>No notifications in this category.</b>
+      <button type="button" class="st-btn desk" (click)="clearFilters()">Show all</button>
+    </div>
+  } @else if (statusFilter() === 'unread' || statusFilter() === 'read') {
+    <div class="cards notes">
+      @for (item of slice(); track item.id) {
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+      }
+    </div>
+    @if (totalPages() > 1) {
+      <app-pagination [currentPage]="page()" [totalPages]="totalPages()" (pageChange)="goTo($event)" />
+    }
+  } @else {
+    @if (sliceUnread().length) {
+      <h2 class="notes-sec">Unread ({{ unread().length }})</h2>
+      <div class="cards notes">
+        @for (item of sliceUnread(); track item.id) {
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+        }
+      </div>
+    }
+    @if (sliceRead().length) {
+      <details class="tasks-done" [open]="showRead()">
+        <summary>Read ({{ read().length }})</summary>
+        <div class="cards notes">
+          @for (item of sliceRead(); track item.id) {
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+          }
+        </div>
+      </details>
+    }
+    @if (totalPages() > 1) {
+      <app-pagination [currentPage]="page()" [totalPages]="totalPages()" (pageChange)="goTo($event)" />
+    }
+  }
+</div>
+
+<ng-template #card let-item>
+  <article class="st-card" [class.flagged]="!item.isRead" [class.has-tab]="!!item.tab" [attr.aria-busy]="busyIds().has(item.id) ? 'true' : null">
+    @if (item.tab; as tab) {
+      <span class="st-tab" [class]="tab.cls">{{ tab.label }}</span>
+    }
+    <h3>{{ item.title }}</h3>
+    <p class="note-msg">{{ item.message }}</p>
+    <div class="note-foot">
+      <span class="st-tab chip note-cat" [class]="item.catTone">{{ item.catSingular }}</span>
+      @if (item.project) {
+        <span class="st-meta note-proj">{{ item.project }}</span>
+      }
+      <span class="st-meta note-date">{{ item.relativeTime }}</span>
+    </div>
+    @if (item.link || !item.isRead) {
+      <div class="note-acts">
+        @if (item.link) {
+          <a class="st-btn main note-open" [href]="item.link" (click)="open($event, item)">{{ item.actionLabel }}</a>
+        }
+        @if (!item.isRead) {
+          <button type="button" class="st-btn desk note-toggle" [disabled]="!network.online() || busyIds().has(item.id)" (click)="markRead(item)">Mark read</button>
+        }
+      </div>
+    }
+  </article>
+</ng-template>

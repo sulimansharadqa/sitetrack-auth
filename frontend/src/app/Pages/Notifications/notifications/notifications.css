@@ -1,0 +1,14 @@
+/* app-pagination wraps the pager, so the template's sibling spacing rule misses it. */
+.cards + app-pagination,
+.tasks-done + app-pagination {
+    display: block;
+    margin-top: 16px;
+}
+
+.cards.notes > .st-card.has-tab:not(.flagged) {
+    margin-top: 28px;
+}
+
+.cards.notes > .st-card.has-tab:not(.flagged) h3 {
+    padding-top: 10px;
+}

@@ -1,0 +1,6 @@
+<a class="st-btn desk bell" routerLink="/notifications" [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' unread'">
+  <svg width="22" height="22" aria-hidden="true"><use href="assets/icons.svg#i-bell" /></svg>
+  @if (notifications.unreadCount() > 0) {
+    <span class="count" aria-hidden="true">{{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}</span>
+  }
+</a>

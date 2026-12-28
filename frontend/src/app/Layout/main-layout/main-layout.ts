@@ -1,8 +1,9 @@
-import { afterNextRender, Component, computed, inject } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../Core/Services/auth-service';
+import { NotificationService } from '../../Core/Services/notification-service';
 import { UserService } from '../../Core/Services/user-service';
 import { FileUrlPipe } from '../../Shared/Pipes/file-url-pipe';
 
@@ -21,11 +22,21 @@ interface NavItem {
 export class MainLayout {
   auth = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   users = inject(UserService);
+  notifications = inject(NotificationService);
+  unreadCount = this.notifications.unreadCount;
 
   constructor() {
     // Browser only: the server has no token. On error the initials stay.
-    afterNextRender(() => this.users.getMe().subscribe({ error: () => {} }));
+    afterNextRender(() => {
+      this.users.getMe().subscribe({ error: () => {} });
+      this.notifications.refreshCount();
+      const timer = setInterval(() => {
+        if (!document.hidden && navigator.onLine) this.notifications.refreshCount();
+      }, 60_000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    });
   }
 
   adminItems: NavItem[] = [
