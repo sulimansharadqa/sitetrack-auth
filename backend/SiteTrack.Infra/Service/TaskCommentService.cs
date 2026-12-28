@@ -12,7 +12,8 @@ namespace SiteTrack.Infra.Service
         ITaskRepository taskRepository,
         IProjectService projectService,
         IValidator<CreateTaskCommentDto> createValidator,
-        IValidator<UpdateTaskCommentTextDto> updateValidator) : ITaskCommentService
+        IValidator<UpdateTaskCommentTextDto> updateValidator,
+        IAuditService auditService) : ITaskCommentService
 
     {
         // Gets comments for a specific task.
@@ -162,7 +163,21 @@ namespace SiteTrack.Infra.Service
             await projectService.EnsureProjectNotCompletedAsync(
                 task.ProjectId);
 
+            var isModeration = comment.AuthorId != currentUserId;
+            var authorName = comment.Author?.FullName;
+
             await commentRepository.DeleteAsync(comment);
+
+            // Only removing someone else's comment is audited.
+            if (isModeration)
+            {
+                await auditService.LogAsync(
+                    currentUserId,
+                    "Comment Deleted",
+                    "Task",
+                    task.Id,
+                    $"Comment by '{authorName}' on task '{task.Title}' was deleted.");
+            }
         }
     }
 }

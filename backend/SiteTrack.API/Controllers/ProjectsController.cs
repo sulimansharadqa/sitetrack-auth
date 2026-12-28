@@ -155,8 +155,9 @@ namespace SiteTrack.API.Controllers
         [HttpDelete("{id:int}")]
         public async Task<ActionResult> Delete(int id)
         {
+            var currentUserId = GetCurrentUserId();
             var currentUserRole = GetCurrentUserRole();
-            await projectService.DeleteAsync(id, currentUserRole);
+            await projectService.DeleteAsync(id, currentUserId, currentUserRole);
             return NoContent();
         }
 

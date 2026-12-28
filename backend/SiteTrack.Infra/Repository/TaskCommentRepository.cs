@@ -15,6 +15,7 @@ namespace SiteTrack.Infra.Repository
             return await context.TaskComments
                 .AsNoTracking()
                 .Include(c => c.Author)
+                    .ThenInclude(a => a!.Role)
                 .Where(c => c.TaskId == taskId)
                 .OrderBy(c => c.CreatedAt)
                 .ThenBy(c => c.Id)
@@ -28,6 +29,7 @@ namespace SiteTrack.Infra.Repository
             var query = context.TaskComments
                 .AsNoTracking()
                 .Include(c => c.Author)
+                    .ThenInclude(a => a!.Role)
                 .Include(c => c.Task)
                     .ThenInclude(t => t!.Project)
                 .AsQueryable();
@@ -91,6 +93,7 @@ namespace SiteTrack.Infra.Repository
         {
             return await context.TaskComments
                 .Include(c => c.Author)
+                    .ThenInclude(a => a!.Role)
                 .Include(c => c.Task)
                     .ThenInclude(t => t!.Project)
                 .FirstOrDefaultAsync(c => c.Id == commentId);
@@ -106,6 +109,10 @@ namespace SiteTrack.Infra.Repository
             // Load the author for response mapping.
             await context.Entry(comment)
                 .Reference(c => c.Author)
+                .LoadAsync();
+
+            await context.Entry(comment.Author!)
+                .Reference(a => a.Role)
                 .LoadAsync();
 
             return comment;

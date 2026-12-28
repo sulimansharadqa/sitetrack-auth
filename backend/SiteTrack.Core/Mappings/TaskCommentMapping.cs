@@ -1,6 +1,7 @@
 ﻿
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
+using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
 
 namespace SiteTrack.Core.Mappings
 {
@@ -43,13 +44,16 @@ namespace SiteTrack.Core.Mappings
                 comment.Author?.PhotoUrl,
                 comment.Text,
                 comment.CreatedAt,
-                comment.UpdatedAt
+                comment.UpdatedAt,
+                comment.Author?.Role?.Name
             );
         }
 
         // Convert a TaskComment entity into an Admin dashboard response DTO.
         public static AdminTaskCommentResponseDto ToAdminResponseDto(this TaskComment comment)
         {
+            var task = comment.Task;
+
             return new AdminTaskCommentResponseDto(
                 comment.Id,
                 comment.TaskId,
@@ -61,7 +65,13 @@ namespace SiteTrack.Core.Mappings
                 comment.Author?.PhotoUrl,
                 comment.Text,
                 comment.CreatedAt,
-                comment.UpdatedAt
+                comment.UpdatedAt,
+                comment.Author?.Role?.Name,
+                task?.Project?.Code ?? string.Empty,
+                task?.Project?.Status,
+                task?.Status,
+                // Same overdue rule as TaskMapping.
+                task != null && task.DueDate < DateTime.UtcNow && task.Status != TaskStatus.Done
             );
         }
     }

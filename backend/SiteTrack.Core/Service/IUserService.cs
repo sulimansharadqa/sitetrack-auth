@@ -2,7 +2,7 @@
 
 public interface IUserService
 {
-    Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto);
+    Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto dto, int performedByUserId);
 
     Task<List<UserResponseDto>> GetAllUsersAsync();
 
