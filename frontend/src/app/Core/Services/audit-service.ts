@@ -13,6 +13,9 @@ export interface AuditFilters {
   toDate: string;
 }
 
+// The page shows Amman time, so a picked day must start and end in Amman.
+export const ammanToUtc = (day: string, time: string) => new Date(`${day}T${time}+03:00`).toISOString();
+
 @Service()
 export class AuditService {
   private http = inject(HttpClient);
@@ -24,8 +27,8 @@ export class AuditService {
     if (userId) params = params.set('userId', userId);
     if (action) params = params.set('action', action);
     if (entityName) params = params.set('entityName', entityName);
-    if (fromDate) params = params.set('fromDate', `${fromDate}T00:00:00Z`);
-    if (toDate) params = params.set('toDate', `${toDate}T23:59:59Z`);
+    if (fromDate) params = params.set('fromDate', ammanToUtc(fromDate, '00:00:00.000'));
+    if (toDate) params = params.set('toDate', ammanToUtc(toDate, '23:59:59.999'));
     return this.http.get<PageResult<AuditLogDto>>(`${environment.apiUrl}/audit-logs`, { params });
   }
 }

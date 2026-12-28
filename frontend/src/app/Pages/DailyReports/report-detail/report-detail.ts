@@ -2,6 +2,8 @@ import { Component, computed, inject, input, OnChanges, signal } from '@angular/
 import { RouterLink } from '@angular/router';
 import { errorMessage } from '../../../Core/Services/api-error';
 import { NetworkService } from '../../../Core/Services/network-service';
+import { AuthService } from '../../../Core/Services/auth-service';
+import { ProjectService } from '../../../Core/Services/project-service';
 import { DailyReportService } from '../../../Core/Services/daily-report-service';
 import { ReportDto } from '../../../Models/report';
 import { viewPhotos } from '../../../Shared/template-ui/template-ui';
@@ -17,6 +19,9 @@ import { weatherIcon } from '../weather';
 })
 export class ReportDetail implements OnChanges {
   private reportService = inject(DailyReportService);
+  private projectService = inject(ProjectService);
+  private auth = inject(AuthService);
+  canSnag = signal(false);
   network = inject(NetworkService);
   icon = weatherIcon;
   private timeline = signal<ReportDto[]>([]);
@@ -50,5 +55,15 @@ export class ReportDetail implements OnChanges {
       error: (error) => this.error.set(errorMessage(error, 'Could not load the report.')),
     });
     this.reportService.getTimeline(projectId).subscribe({ next: (list) => this.timeline.set(list), error: () => {} });
+    // Same rule as the snag list: a member or Admin, on an open project.
+    this.canSnag.set(false);
+    this.projectService.getById(projectId).subscribe({
+      next: (project) => {
+        const me = this.auth.userId();
+        const member = project.managerId === me || !!project.members?.some((m) => m.userId === me);
+        this.canSnag.set((member || this.auth.isAdmin()) && project.status !== 'Completed');
+      },
+      error: () => {},
+    });
   }
 }
