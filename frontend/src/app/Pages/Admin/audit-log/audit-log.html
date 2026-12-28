@@ -1,0 +1,95 @@
+<div class="audit">
+  <p class="audit-lead">Key changes in SiteTrack, shown in Amman time (GMT+3).</p>
+  <form class="filters audit-filters" [class.open]="more()" [formGroup]="filters" (ngSubmit)="apply()" novalidate>
+    <div class="audit-primary">
+      <div class="st-field"><label for="f-search">Search</label><input #searchBox class="st-input" id="f-search" formControlName="search" type="search" autocomplete="off" placeholder="User, action or details  (press /)" /></div>
+      <div class="st-field"><label for="f-userId">User</label><select class="st-input" id="f-userId" formControlName="userId"><option value="">All</option>@for (u of users(); track u.id) {<option [value]="'' + u.id">{{ u.fullName }}</option>}</select></div>
+      <div class="st-field"><label for="f-action">Action</label><select class="st-input" id="f-action" formControlName="action"><option value="">All</option>@for (a of actions; track a) {<option [value]="a">{{ a }}</option>}</select></div>
+    </div>
+    <button type="button" class="st-btn desk more-btn" [attr.aria-expanded]="more()" (click)="more.set(!more())"><svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-filter" /></svg> {{ more() ? 'Hide filters' : 'More filters' }}</button>
+    <div class="more">
+      <div class="st-field"><label for="f-entity">Record type</label><select class="st-input" id="f-entity" formControlName="entityName"><option value="">All</option>@for (e of entities; track e) {<option [value]="e">{{ e }}</option>}</select></div>
+      <div class="audit-dates">
+        <div class="st-field" [class.error]="dateError()"><label for="f-from">From date</label><input class="st-input" id="f-from" formControlName="fromDate" type="date" /></div>
+        <div class="st-field" [class.error]="dateError()"><label for="f-to">To date</label><input class="st-input" id="f-to" formControlName="toDate" type="date" /></div>
+      </div>
+      <div class="audit-presets" role="group" aria-label="Quick date range">
+        <button type="button" class="st-btn desk" [attr.aria-pressed]="isRange(0)" (click)="range(0)">Today</button>
+        <button type="button" class="st-btn desk" [attr.aria-pressed]="isRange(6)" (click)="range(6)">Last 7 days</button>
+      </div>
+    </div>
+    <p class="audit-err" role="alert">{{ dateError() ? 'The From date is after the To date. Choose an earlier From date or a later To date.' : '' }}</p>
+  </form>
+  <div class="audit-bar">
+    <p class="audit-count" role="status">
+      @if (loading()) { Loading entries… } @else if (error()) { Could not load entries. } @else if (!total()) { 0 entries } @else { Showing {{ (page() - 1) * 10 + 1 }}–{{ (page() - 1) * 10 + logs().length }} of {{ total() }} {{ total() === 1 ? 'entry' : 'entries' }} }
+    </p>
+    <div class="audit-tools">@if (chips().length) {<button type="button" class="st-btn desk" (click)="clear()">Clear filters</button>}</div>
+  </div>
+  <div class="audit-chips" role="group" aria-label="Active filters">
+    @for (chip of chips(); track chip.key) {
+      <button type="button" class="audit-chip" [attr.aria-label]="'Remove filter ' + chip.label + ': ' + chip.value" (click)="remove(chip.key)"><span><span class="chip-k">{{ chip.label }}</span>: <b>{{ chip.value }}</b></span><span aria-hidden="true">×</span></button>
+    }
+  </div>
+  @if (dateError() && !loading()) { <p class="audit-stale-note" role="status">Results below reflect the previous valid filter. Fix the date range to refresh.</p> }
+  @if (loading()) {
+    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
+  } @else if (error()) {
+    <div class="st-state"><b>{{ error() }}</b><p>Check your signal, then try again.</p><div class="st-state-acts"><button type="button" class="st-btn desk" (click)="load(page())">Retry</button></div></div>
+  } @else if (!logs().length) {
+    <div class="st-state"><b>No entries for these filters.</b><p>Try widening the date range or clearing a filter.</p><div class="st-state-acts">
+      @if (applied().fromDate || applied().toDate) {<button type="button" class="st-btn desk" (click)="clearDates()">Remove date filter</button>}
+      <button type="button" class="st-btn desk" (click)="clear()">Clear filters</button></div></div>
+  } @else if (phone()) {
+    <ul class="audit-cards">
+      @for (log of logs(); track log.id) {
+        <li class="audit-card">
+          <div class="audit-card-row"><time class="audit-when" [attr.datetime]="log.timestamp">{{ date(log.timestamp) }} · {{ time(log.timestamp) }}</time><span class="c-action"><span class="audit-tag" [class]="'tone-' + meta(log.action).tone"><svg width="14" height="14" aria-hidden="true"><use [attr.href]="'assets/icons.svg#' + meta(log.action).icon" /></svg><span class="tag-label">{{ log.action }}</span></span></span></div>
+          <div class="c-record"><div class="audit-record-wrap">@if (link(log); as to) {<a class="audit-record" [routerLink]="to">{{ record(log) }}</a>} @else {<span class="audit-record">{{ record(log) }}</span>}</div></div>
+          <p class="audit-details">{{ log.details || '—' }}</p>
+          <div class="audit-card-foot"><span class="c-actor"><span class="audit-actor"><span class="st-avatar" aria-hidden="true">{{ initials(log.userName) }}</span><span class="audit-actor-meta"><span class="audit-name">{{ log.userName }}</span></span></span></span><button type="button" class="st-btn desk audit-row-btn" (click)="open(log)">Details</button></div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="table-wrap audit-table-wrap">
+      <table class="audit-table">
+        <caption class="sr-only">Audit log entries, newest first. Times are Amman (GMT+3).</caption>
+        <thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th><th scope="col"><span class="sr-only">Inspect</span></th></tr></thead>
+        <tbody>
+          @for (log of logs(); track log.id) {
+            <tr>
+              <td class="audit-when"><time [attr.datetime]="log.timestamp"><span class="audit-date">{{ date(log.timestamp) }}</span><span class="audit-time">{{ time(log.timestamp) }}</span></time></td>
+              <td class="c-actor"><span class="audit-actor"><span class="st-avatar" aria-hidden="true">{{ initials(log.userName) }}</span><span class="audit-actor-meta"><span class="audit-name">{{ log.userName }}</span></span></span></td>
+              <td class="c-action"><span class="audit-tag" [class]="'tone-' + meta(log.action).tone"><svg width="14" height="14" aria-hidden="true"><use [attr.href]="'assets/icons.svg#' + meta(log.action).icon" /></svg><span class="tag-label">{{ log.action }}</span></span></td>
+              <td class="c-record"><div class="audit-record-wrap">@if (link(log); as to) {<a class="audit-record" [routerLink]="to">{{ record(log) }}</a>} @else {<span class="audit-record">{{ record(log) }}</span>}</div></td>
+              <td class="audit-details">{{ log.details || '—' }}</td>
+              <td><button type="button" class="st-btn desk audit-row-btn" [attr.aria-label]="'View details for entry ' + log.id" (click)="open(log)">Details</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (totalPages() > 1 && !loading() && !error()) {
+  <nav class="pager" aria-label="Audit log pages">
+    <button type="button" class="st-btn desk" [disabled]="page() <= 1" (click)="load(page() - 1)">Previous</button>
+    <span>Page {{ page() }} of {{ totalPages() }}</span>
+    <button type="button" class="st-btn desk" [disabled]="page() >= totalPages()" (click)="load(page() + 1)">Next</button>
+  </nav>
+}
+
+  <dialog #drawer class="st-sheet audit-drawer" aria-label="Audit entry">
+    @if (selected(); as log) {
+      <div class="audit-drawer-head"><h2>Audit entry</h2><span class="audit-drawer-id">Entry #{{ log.id }}</span></div>
+      <div class="audit-drawer-badge"><span class="audit-tag" [class]="'tone-' + meta(log.action).tone"><svg width="14" height="14" aria-hidden="true"><use [attr.href]="'assets/icons.svg#' + meta(log.action).icon" /></svg><span class="tag-label">{{ log.action }}</span></span></div>
+      <dl class="audit-dl">
+        <div><dt>Who</dt><dd><span class="audit-actor"><span class="st-avatar" aria-hidden="true">{{ initials(log.userName) }}</span><span class="audit-actor-meta"><span class="audit-name">{{ log.userName }}</span></span></span></dd></div>
+        <div><dt>When</dt><dd class="d-when"><b>{{ date(log.timestamp) }} · {{ time(log.timestamp) }}</b> Amman (GMT+3)<span class="audit-utc">{{ utc(log.timestamp) }}</span></dd></div>
+        <div><dt>Record</dt><dd>@if (link(log); as to) {<a class="audit-record" [routerLink]="to" (click)="drawer.close()">{{ record(log) }}</a>} @else {<span>{{ record(log) }}</span>}</dd></div>
+        <div><dt>Change details</dt><dd>{{ log.details || 'No extra details recorded.' }}</dd></div>
+      </dl>
+      <div class="st-acts"><button type="button" class="st-btn main wide" (click)="drawer.close()">Close</button></div>
+    }
+  </dialog>
+</div>
