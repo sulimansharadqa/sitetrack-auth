@@ -1,4 +1,4 @@
-<div class="tabbar">
+<div class="tabbar" [style.display]="hideTabs() ? 'none' : null">
     <button type="button" class="tab-arrow prev" aria-label="Scroll tabs back" [hidden]="!overflow()" [disabled]="atStart()"
         (click)="scroll(-1)">
         <svg width="24" height="24" aria-hidden="true">

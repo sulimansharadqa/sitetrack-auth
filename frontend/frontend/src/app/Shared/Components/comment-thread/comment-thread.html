@@ -1,0 +1,89 @@
+<section class="box comments-card" aria-label="Comments">
+  <h2 class="mini-h">Comments @if (comments().length) { <span>{{ comments().length }}</span> }</h2>
+  @if (loadError()) {
+    <div class="cm-err" role="alert"><span>Could not load comments.</span><button type="button" class="st-btn desk" (click)="load()">Retry</button></div>
+  }
+  @if (comments().length) {
+    <div class="comments-list" #list>
+      @for (comment of comments(); track comment.id) {
+        <article class="st-comment">
+          @if (comment.authorPhotoUrl) {
+            <img class="avatar-img" [src]="comment.authorPhotoUrl | fileUrl" alt="" />
+          } @else {
+            <span class="st-avatar" aria-hidden="true">{{ initials(comment.authorName) }}</span>
+          }
+          <div>
+            <div class="cm-head">
+              <div class="cm-author"><b>{{ comment.authorName }}</b>@if (comment.authorRole) { <span class="cm-role">· {{ comment.authorRole }}</span> }</div>
+              <div class="cm-head-end">
+                <time [attr.datetime]="comment.createdAt">{{ when(comment.createdAt) }}{{ comment.updatedAt ? ', edited' : '' }}</time>
+                @if (!readOnly() && (comment.authorId === auth.userId() || auth.isAdmin())) {
+                  <div class="cm-menu">
+                    <button type="button" class="cm-menu-btn" aria-haspopup="menu" [attr.aria-expanded]="menu() === comment.id"
+                      [attr.aria-label]="'Comment actions for ' + comment.authorName" (click)="toggleMenu($event, comment.id)">⋮</button>
+                    <div class="cm-menu-pop" role="menu" [class.open]="menu() === comment.id">
+                      @if (comment.authorId === auth.userId()) {
+                        <button type="button" role="menuitem" class="cm-edit" [disabled]="!network.online()" (click)="startEdit(comment)">Edit</button>
+                      }
+                      <button type="button" role="menuitem" class="warn cm-del" [disabled]="!network.online()" (click)="deleting.set(comment)">Delete</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <p class="cm-text">{{ comment.text }}</p>
+          </div>
+        </article>
+      }
+    </div>
+  } @else if (loaded()) {
+    <p class="cm-empty"><b>No comments yet.</b> Add a note or question for the team.</p>
+  }
+  @if (readOnly()) {
+    <p class="cm-ro">Read-only project — comments cannot be added, edited, or deleted.</p>
+  } @else {
+    <form class="form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <div class="st-field">
+        <label [for]="'comment-' + taskId()">Add a comment</label>
+        <textarea class="st-input" [id]="'comment-' + taskId()" maxlength="1000" formControlName="text" (keydown.control.enter)="add()" (keydown.meta.enter)="add()"></textarea>
+      </div>
+      <span class="hint">{{ form.controls.text.value ? form.controls.text.value.length + ' / 1000 characters' : 'Up to 1000 characters.' }}</span>
+      @if (formError()) { <p class="formerr" role="alert">{{ formError() }}</p> }
+      <div class="cm-submit">
+        <button class="st-btn" type="submit" [disabled]="posting() || !network.online()">{{ posting() ? 'Posting…' : 'Post comment' }}</button>
+        @if (!network.online()) { <span class="st-why">Offline — your draft stays here until signal returns.</span> }
+      </div>
+    </form>
+  }
+</section>
+
+<app-dialog title="Edit comment" [open]="!!editing()" (closed)="closeEdit()">
+  <form class="form" [formGroup]="editForm" (ngSubmit)="saveEdit()">
+    <div class="st-field">
+      <label for="edit-comment">Comment</label>
+      <textarea class="st-input" id="edit-comment" maxlength="1000" formControlName="text"></textarea>
+    </div>
+    <span class="hint">Up to 1000 characters.</span>
+    <div class="st-acts">
+      <button type="submit" class="st-btn main wide" [disabled]="!network.online()">Save comment</button>
+      <button type="button" class="st-btn" (click)="closeEdit()">Cancel</button>
+    </div>
+  </form>
+</app-dialog>
+
+<app-dialog title="Delete comment?" [open]="!!deleting()" (closed)="deleting.set(null)">
+  @if (deleting(); as c) {
+    <p>Delete comment by <b>{{ c.authorName }}</b> (“{{ preview(c.text) }}”)? This cannot be undone.</p>
+  }
+  <div class="st-acts">
+    <button type="button" class="st-btn warn wide" (click)="remove()">Delete</button>
+    <button type="button" class="st-btn" (click)="deleting.set(null)">Cancel</button>
+  </div>
+</app-dialog>
+
+<app-dialog title="Discard what you typed?" [open]="discarding()" (closed)="discarding.set(false)">
+  <div class="st-acts">
+    <button type="button" class="st-btn warn wide" (click)="discard()">Discard</button>
+    <button type="button" class="st-btn" (click)="keepEditing()">Keep editing</button>
+  </div>
+</app-dialog>

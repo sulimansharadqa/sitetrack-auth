@@ -1,5 +1,5 @@
 <div class="st-field">
-  <label [for]="inputId">{{ label() }} ({{ photos().length }} of {{ max() }})</label>
+  <label [for]="inputId">{{ label() }}</label>
   <div class="st-photos">
     @for (photo of photos(); track photo.preview; let i = $index) {
       <span class="st-photo">
@@ -7,12 +7,11 @@
         <button type="button" class="st-btn desk" [attr.aria-label]="'Remove photo ' + (i + 1)" (click)="remove(i)"><svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-x" /></svg></button>
       </span>
     }
+    @for (n of waiting(); track n) {
+      <span class="st-photo" aria-label="Preparing photo"><i class="spin"></i></span>
+    }
   </div>
-  @if (busy()) {
-    <p class="st-meta" role="status">Preparing photos...</p>
-  }
-  @if (photos().length < max()) {
-    <input class="pick-in" [id]="inputId" type="file" accept="image/*" capture="environment" [multiple]="max() > 1" (change)="pick($event)" />
-    <label class="st-btn photo-pick" [for]="inputId"><svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg> <span>Add photos</span></label>
-  }
+  <p class="st-meta" role="status">{{ pending() ? 'Preparing photos...' : photos().length + ' of ' + max() }}</p>
+  <input #file class="pick-in" [id]="inputId" type="file" accept="image/*" [multiple]="max() > 1" />
+  <button type="button" class="st-btn photo-pick" (click)="open()"><svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg> <span>Add photos</span></button>
 </div>

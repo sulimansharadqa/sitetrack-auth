@@ -1,8 +1,13 @@
 @if (loading()) {
-  <p role="status">Loading reports...</p>
+  <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
 } @else if (error()) {
   <p class="formerr" role="alert">{{ error() }}</p>
+  <button type="button" class="st-btn" (click)="load()">Retry</button>
 } @else {
+  @if (readOnly()) {
+    <p class="st-note">Completed project is read-only.</p>
+  }
+  <p class="proj st-meta">{{ project()?.name ?? reports()[0]?.projectName }}</p>
   @if (todayReport(); as t) {
     <div class="today">
       <b>Today: sent by {{ t.authorName }}</b>
@@ -12,14 +17,28 @@
     <div class="today">
       <b>Today: not sent yet</b>
       <small>Send one report each day, with photos.</small>
-      <a class="st-btn main wide" [routerLink]="['/projects', projectId(), 'daily-reports', 'new']"><svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg> Send today's report</a>
+      <a class="st-btn main mob-fab" aria-label="Add report" [attr.aria-disabled]="network.online() ? null : 'true'"
+        [routerLink]="network.online() ? ['/projects', projectId(), 'daily-reports', 'new'] : null"><svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-plus" /></svg><span class="fab-label">Add report</span></a>
+      @if (!network.online()) {
+        <small>You are offline. Sending is off until the signal returns.</small>
+      }
     </div>
   }
-  @if (reports()[0]; as first) {
-    <p class="proj st-meta">{{ first.projectName }}</p>
+  @if (months().length > 1 && reports().length > pageSize) {
+    <div class="report-tools">
+      <div class="st-field">
+        <label for="f-month">Month</label>
+        <select class="st-input" id="f-month" (change)="pickMonth($event)">
+          <option value="">All months</option>
+          @for (m of months(); track m) {
+            <option [value]="m">{{ monthLabel(m) }}</option>
+          }
+        </select>
+      </div>
+    </div>
   }
-  <div class="cards">
-    @for (report of reports(); track report.id) {
+  <div class="cards masonry" #grid>
+    @for (report of shown(); track report.id) {
       <a class="st-card report flagged" [routerLink]="['/projects', projectId(), 'daily-reports', report.id]">
         @if (isLate(report)) {
           <span class="st-tab blocked"><svg width="16" height="16" aria-hidden="true"><use href="assets/icons.svg#g-blocked" /></svg>Late</span>
@@ -29,23 +48,32 @@
         <h2>{{ report.reportDate | siteDate }}</h2>
         <span class="st-meta">
           <span>By {{ report.authorName }}</span>
-          <span><svg width="20" height="20" aria-hidden="true"><use href="assets/icons.svg#i-weather" /></svg>{{ report.weather }}</span>
+          <span><svg width="20" height="20" aria-hidden="true"><use [attr.href]="icon(report.weather)" /></svg>{{ report.weather }}</span>
           <span>{{ report.workersCount }} on site</span>
           @if (isLate(report)) {
             <span>Sent {{ daysLate(report) }} {{ daysLate(report) === 1 ? 'day' : 'days' }} after</span>
           }
         </span>
-        <span class="work">{{ report.workDone }}</span>
+        <span class="work">{{ firstLine(report.workDone) }}</span>
         @if (report.problems) {
-          <span class="flag"><svg width="18" height="18" aria-hidden="true"><use href="assets/icons.svg#i-alert" /></svg> Problem: {{ report.problems }}</span>
+          <span class="flag"><svg width="18" height="18" aria-hidden="true"><use href="assets/icons.svg#i-alert" /></svg> Problem: {{ firstLine(report.problems) }}</span>
         }
         @if (report.photoUrls.length) {
           <span class="st-meta">{{ report.photoUrls.length }} {{ report.photoUrls.length === 1 ? 'photo' : 'photos' }}</span>
           <span class="thumbs"><img [src]="report.photoUrls[0] | fileUrl" alt="" /></span>
         }
       </a>
-    } @empty {
-      <p>No reports yet.</p>
     }
   </div>
+  @if (reports().length) {
+    @if (totalPages() > 1) {
+      <app-pagination [currentPage]="page()" [totalPages]="totalPages()" (pageChange)="page.set($event)" />
+    }
+    <p class="st-meta" role="status">Showing {{ first() + 1 }}–{{ first() + shown().length }} of {{ filtered().length }} reports</p>
+  } @else {
+    <div class="st-state">
+      <b>No reports yet.</b>
+      <p>{{ canSend() ? 'Send the first report from the button above.' : 'Site engineers send one report a day. It lists the weather, the headcount, the work done and photos.' }}</p>
+    </div>
+  }
 }

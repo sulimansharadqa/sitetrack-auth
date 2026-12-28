@@ -1,0 +1,141 @@
+<div class="task-page">
+    @if (error()) {
+    <p class="formerr" role="alert">{{ error() }}</p>
+    <button type="button" class="st-btn" (click)="load()">Retry</button>
+    }
+    @if (task(); as t) {
+    <article class="st-card detail">
+        <span class="st-tab" [class]="tabs[t.status].css">
+            <svg width="16" height="16" aria-hidden="true">
+                <use [attr.href]="'assets/icons.svg#' + tabs[t.status].icon" />
+            </svg>
+            <span class="st-tab-label">{{ t.status | enumLabel }}</span>
+        </span>
+        <h1 class="task-title">{{ t.title }}</h1>
+        @if (description()) {
+        <p class="task-desc">{{ description() }}</p>
+        }
+        @if (t.status === 'Blocked' || t.returnReason) {
+        <div class="st-note" [class.blocked]="t.status === 'Blocked'">
+            <b>{{ t.status === 'Blocked' ? 'Blocked reason' : 'Returned' }}</b><br />
+            <span>{{ t.returnReason || 'No reason recorded.' }}</span>
+            @if (t.status === 'Blocked' && !isBoss() && project(); as p) {
+            <span><br />Waiting for {{ p.managerName }} to unblock.</span>
+            }
+        </div>
+        }
+        <dl class="facts">
+            <dt>Project</dt>
+            <dd><a [routerLink]="['/projects', t.projectId]">{{ t.projectName }}</a></dd>
+            <dt>Phase</dt>
+            <dd>{{ t.phase }}</dd>
+            <dt>Assignee</dt>
+            <dd>{{ t.assigneeName }}</dd>
+            <dt>Priority</dt>
+            <dd><span class="st-prio" [class]="t.priority.toLowerCase()">{{ t.priority }}</span></dd>
+            <dt>Start</dt>
+            <dd>{{ t.startDate | siteDate }}</dd>
+            @if (t.completedAt) {
+            <dt>Completed</dt>
+            <dd>{{ t.completedAt | siteDate }}</dd>
+            }
+            <dt>Due</dt>
+            <dd class="st-due" [class.late]="t.isOverdue">
+                @if (t.isOverdue && t.status !== 'Done') {
+                <svg width="18" height="18" aria-hidden="true">
+                    <use href="assets/icons.svg#i-alert" />
+                </svg>
+                }
+                {{ t.dueDate | siteDate }}{{ t.status === 'Done' ? '' : ' · ' + due(t.dueDate, t.status) }}
+            </dd>
+        </dl>
+        @if (isReadOnly()) {
+        <p class="st-note">Completed project is read-only.</p>
+        }
+        <div class="task-actions-row" [hidden]="!actions().length && !canEdit()">
+            <!-- always in the page: the styles hide the phone nav when a sticky bar exists -->
+            <div class="sticky-bar task-sticky" [hidden]="!primary()">
+                <div class="st-acts">
+                    @if (primary(); as action) {
+                    <button type="button" class="st-btn main wide" [disabled]="busy()" (click)="run(action)">
+                        {{ labels[action] }}</button>
+                    }
+                </div>
+            </div>
+            <div>
+                @for (action of others(); track action) {
+                <button type="button" class="st-btn" [class.warn]="action === 'Block'"
+                    [attr.aria-label]="action === 'Block' ? 'Block task' : null" [disabled]="busy()"
+                    (click)="run(action)">{{ labels[action] }}</button>
+                }
+            </div>
+            @if (canEdit()) {
+            <details class="task-more">
+                <summary class="st-btn desk">More actions</summary>
+                <div class="st-acts">
+                    <button type="button" class="st-btn desk" (click)="editOpen.set(true)">Edit task</button>
+                    <div class="danger-zone">
+                        <button type="button" class="st-btn desk warn" (click)="ask('Delete')">Delete task</button>
+                    </div>
+                </div>
+            </details>
+            }
+        </div>
+    </article>
+    <app-comment-thread [taskId]="t.id" [readOnly]="isReadOnly()" />
+    } @else if (!error()) {
+    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
+    }
+</div>
+
+<dialog #box class="st-sheet" [class.danger]="asking() === 'Block' || asking() === 'Delete'"
+    aria-labelledby="ask-title" (close)="asking.set(null)" (cancel)="dismiss($event)">
+    @if (asking(); as kind) {
+    <div class="sheet-head">
+        <h2 id="ask-title">{{ sheets[kind].title }}</h2>
+        <button type="button" class="sheet-x" aria-label="Close" (click)="dismiss($event)">×</button>
+    </div>
+    <form class="form sheet-form" [formGroup]="reason" (ngSubmit)="confirm()" novalidate>
+        <div class="sheet-body">
+            <div>
+                @switch (kind) {
+                @case ('Block') {
+                <p><b>{{ task()?.title }}</b> will be marked <b>Blocked</b> and work stops until
+                    <b>{{ project()?.managerName }}</b> unblocks it.</p>
+                }
+                @case ('Unblock') {
+                <p><b>{{ task()?.title }}</b> will move from <b>Blocked</b> back to <b>In progress</b>.</p>
+                }
+                @case ('Approve') {
+                <p>{{ task()?.title }} will be marked Done. This cannot be undone.</p>
+                }
+                @case ('Delete') {
+                <p>{{ task()?.title }} and its comments will be removed. This cannot be undone.</p>
+                }
+                }
+                @if (kind === 'Block' || kind === 'Return') {
+                <div class="st-field">
+                    <label for="reason">Reason</label>
+                    <textarea class="st-input" id="reason" maxlength="1000" formControlName="text"></textarea>
+                </div>
+                @if (kind === 'Block') {
+                <span class="hint">Explain what is blocking progress (5–1000 characters).</span>
+                }
+                }
+                @if (reasonError()) {
+                <p class="formerr" role="alert">{{ reasonError() }}</p>
+                }
+            </div>
+        </div>
+        <div class="st-acts sheet-foot">
+            <button class="st-btn main wide" type="submit" [disabled]="busy()">{{ sheets[kind].submit }}</button>
+            <button class="st-btn" type="button" (click)="dismiss($event)">Cancel</button>
+        </div>
+    </form>
+    }
+</dialog>
+
+@if (editOpen() && task(); as t) {
+<app-task-form [projectId]="t.projectId" [task]="t" [members]="project()?.members ?? []" [phases]="phases()"
+    (saved)="onSaved()" (closed)="editOpen.set(false)" />
+}

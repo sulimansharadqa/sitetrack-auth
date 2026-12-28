@@ -3,6 +3,7 @@ export interface CommentDto {
     taskId: number;
     authorId: number;
     authorName: string;
+    authorRole?: string;
     authorPhotoUrl: string | null;
     text: string;
     createdAt: string;

@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { OfflineBanner } from '../../Shared/Components/offline-banner/offline-banner';
 import { AuthService } from '../../Core/Services/auth-service';
 import { UserService } from '../../Core/Services/user-service';
 import { FileUrlPipe } from '../../Shared/Pipes/file-url-pipe';
@@ -13,7 +14,7 @@ interface NavItem {
 }
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FileUrlPipe],
+  imports: [OfflineBanner, RouterOutlet, RouterLink, RouterLinkActive, FileUrlPipe],
   selector: 'app-main-layout',
   styleUrl: './main-layout.css',
   templateUrl: './main-layout.html',

@@ -1,4 +1,5 @@
 {
+  "description": "Construction workflow and site monitoring",
   "name": "SiteTrack",
   "short_name": "SiteTrack",
   "display": "standalone",
