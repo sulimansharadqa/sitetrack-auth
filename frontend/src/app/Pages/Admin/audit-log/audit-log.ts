@@ -23,6 +23,11 @@ const ACTIONS: Record<string, { tone: string; icon: string }> = {
   'Snag Reopened': { tone: 'warn', icon: 'i-alert' },
   'Role Changed': { tone: 'warn', icon: 'i-alert' },
   'Account Deactivated': { tone: 'danger', icon: 'g-blocked' },
+  'Account Reactivated': { tone: 'good', icon: 'g-done' },
+  'User Created': { tone: 'neutral', icon: 'i-plus' },
+  'Project Deleted': { tone: 'danger', icon: 'g-blocked' },
+  'Task Deleted': { tone: 'danger', icon: 'g-blocked' },
+  'Comment Deleted': { tone: 'danger', icon: 'g-blocked' },
 };
 const LABELS: Record<keyof AuditFilters, string> = {
   search: 'Search', userId: 'User', action: 'Action', entityName: 'Record type', fromDate: 'From date', toDate: 'To date',
@@ -180,6 +185,8 @@ export class AuditLog implements OnInit, OnDestroy {
   }
 
   link(log: AuditLogDto) {
+    // A deleted project or task has no page to open.
+    if (log.action === 'Project Deleted' || log.action === 'Task Deleted') return null;
     if (log.entityName === 'Project') return ['/projects', log.entityId, 'overview'];
     if (log.entityName === 'Task') return ['/tasks', log.entityId];
     return log.entityName === 'User' ? ['/admin/users'] : null;

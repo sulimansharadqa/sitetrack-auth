@@ -297,6 +297,13 @@ namespace SiteTrack.Infra.Service
                 throw new BadRequestException("Done tasks cannot be deleted.");
 
             await taskRepository.DeleteAsync(id);
+
+            await auditService.LogAsync(
+                currentUserId,
+                "Task Deleted",
+                "Task",
+                id,
+                $"Task '{task.Title}' was deleted from project '{task.Project?.Name}'.");
         }
 
         // Notification Hooks

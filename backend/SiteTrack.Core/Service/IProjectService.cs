@@ -40,6 +40,7 @@ namespace SiteTrack.Core.Service
         // Delete project (Admin only)
         Task DeleteAsync(
             int id,
+            int currentUserId,
             string currentUserRole);
 
         // Helper: Throws 403 Forbidden if user is not Admin, Manager, or assigned ProjectMember
