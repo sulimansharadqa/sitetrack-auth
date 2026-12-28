@@ -1,4 +1,4 @@
-<dialog #box class="st-sheet" (close)="closed.emit()">
+<dialog #box class="st-sheet" (close)="closed.emit()" (pointerdown)="press($event)" (click)="clickOutside($event)">
     <div class="sheet-head">
         <h2>{{ title() }}</h2>
         <button type="button" class="sheet-x" aria-label="Close" (click)="box.close()">×</button>

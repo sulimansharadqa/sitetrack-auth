@@ -25,9 +25,11 @@ export class CommentService {
     return this.http.delete<void>(`${this.api}/comments/${commentId}`);
   }
 
-  getAll(page: number, search: string) {
+  getAll(page: number, search: string, projectId = '', authorId = '') {
     let params = new HttpParams().set('page', page).set('pageSize', 10);
     if (search) params = params.set('search', search);
+    if (projectId) params = params.set('projectId', projectId);
+    if (authorId) params = params.set('authorId', authorId);
     return this.http.get<PageResult<AdminCommentDto>>(`${this.api}/admin/task-comments`, { params });
   }
 }

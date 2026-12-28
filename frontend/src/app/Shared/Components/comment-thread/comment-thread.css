@@ -1,10 +1,17 @@
-/* Comment styles from the design template. */
-.st-comment { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 12px 0; border-top: 2px solid var(--st-board); }
-.st-comment:first-child { border-top: 0; }
-.st-comment b { font-weight: 800; } .st-comment time { color: var(--st-text-2); font-size: var(--st-size-small); margin-left: 8px; }
-.cm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.cm-x { position: relative; flex: none; width: 32px; height: 32px; margin: 0; padding: 0; display: grid; place-items: center; border: var(--st-border) solid var(--st-text-2); background: #fff; color: var(--st-text-2); border-radius: 50%; cursor: pointer; }
-.cm-x::after { content: ""; position: absolute; inset: -8px; } /* keeps the 48px tap target */
-.cm-x:hover, .cm-x:active, .cm-x:focus-visible { color: var(--st-red); border-color: var(--st-red); }
-.st-comment p { margin: 2px 0 0; }
-.st-comment .own { font-size: var(--st-size-small); color: var(--st-text-2); }
+.cm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+.cm-author{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-head-end{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;white-space:nowrap}
+.cm-menu{position:relative;display:inline-flex}
+.cm-menu-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted,#5b6778);cursor:pointer;font-size:16px;line-height:1}
+.cm-menu-btn:hover,.cm-menu-btn[aria-expanded="true"]{background:var(--surface-2,#f1f4f8);color:var(--ink,#13294b)}
+.cm-menu-pop{position:fixed;z-index:1000;min-width:120px;padding:4px;border:1px solid var(--border,#d8dee6);border-radius:8px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(19,41,75,.12);display:none;flex-direction:column;gap:2px}
+.cm-menu-pop.open{display:flex}
+.cm-menu-pop button{display:flex;align-items:center;width:100%;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:var(--ink,#13294b);font:inherit;font-size:.875rem;text-align:left;cursor:pointer}
+.cm-menu-pop button:hover{background:var(--surface-2,#f1f4f8)}
+.cm-menu-pop button.warn{color:var(--danger,#c62828)}
+
+/* Fix: a long date must wrap, or it pushes the menu button off a phone screen. */
+.comments-list, .st-comment { grid-template-columns: auto minmax(0, 1fr); }
+.comments-list { grid-template-columns: minmax(0, 1fr); }
+.st-comment > div { min-width: 0; }
+.cm-head, .cm-head-end { flex-wrap: wrap; }
