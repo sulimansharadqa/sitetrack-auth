@@ -1,0 +1,11 @@
+<h1>Background jobs</h1>
+<div class="stack">
+  @for (job of jobs; track job.id) {
+    <article class="st-card">
+      <h3>{{ job.title }}</h3>
+      <p class="st-meta">{{ job.schedule }}</p>
+      <button type="button" class="st-btn main" [disabled]="running() === job.id" (click)="run(job.id)">Run now</button>
+    </article>
+  }
+</div>
+<button type="button" class="st-btn wide" (click)="openHangfire()">Open Hangfire dashboard</button>
