@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, finalize, Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { errorMessage } from '../../../Core/Services/api-error';
@@ -23,6 +23,7 @@ import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 export class ProjectList implements OnInit {
   private projectService = inject(ProjectService);
   private userService = inject(UserService);
+  private route = inject(ActivatedRoute);
   auth = inject(AuthService);
   private request?: Subscription;
   readonly tabs = PROJECT_TABS;
@@ -51,6 +52,10 @@ export class ProjectList implements OnInit {
   }
 
   ngOnInit(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (status) {
+      this.filters.patchValue({ status }, { emitEvent: false });
+    }
     if (this.auth.isAdmin()) {
       this.userService.lookup('Project Manager').subscribe((people) => this.managers.set(people));
     }

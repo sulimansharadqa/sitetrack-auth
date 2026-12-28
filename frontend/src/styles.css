@@ -74,3 +74,13 @@ main router-outlet + * {
     align-content: start;
     min-width: 0;
 }
+
+@media (min-width: 1024px) {
+    body:not(.offline) main:has(> app-dashboard) {
+        padding-top: 0;
+    }
+}
+
+main router-outlet + app-dashboard {
+    gap: 26px;
+}
