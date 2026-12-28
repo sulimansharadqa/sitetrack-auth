@@ -38,9 +38,12 @@
           <p class="none">No photos.</p>
         }
       </div>
-      @if (older() || newer()) {
+      @if ((canSnag() && r.problems) || older() || newer()) {
         <div class="task-actions-row">
           <div class="st-acts">
+            @if (canSnag() && r.problems) {
+              <a class="st-btn main" [routerLink]="['/projects', projectId(), 'snags', 'new']">Raise a snag</a>
+            }
             @if (older(); as o) {
               <a class="st-btn" [routerLink]="['/projects', projectId(), 'daily-reports', o.id]">Older report</a>
             }

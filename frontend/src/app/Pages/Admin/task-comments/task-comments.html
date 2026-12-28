@@ -73,7 +73,7 @@
     <p>The comment by <b>{{ c.authorName }}</b> on <b>{{ c.taskTitle }}</b> will be removed. This cannot be undone.</p>
   }
   <div class="st-acts">
-    <button type="button" class="st-btn warn wide" (click)="confirmDelete()">Delete comment</button>
+    <button type="button" class="st-btn warn wide" [disabled]="!network.online()" (click)="confirmDelete()">Delete comment</button>
     <button type="button" class="st-btn" (click)="deleting.set(null)">Cancel</button>
   </div>
 </app-dialog>

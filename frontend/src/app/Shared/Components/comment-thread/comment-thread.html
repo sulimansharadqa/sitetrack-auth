@@ -76,7 +76,7 @@
     <p>Delete comment by <b>{{ c.authorName }}</b> (“{{ preview(c.text) }}”)? This cannot be undone.</p>
   }
   <div class="st-acts">
-    <button type="button" class="st-btn warn wide" (click)="remove()">Delete</button>
+    <button type="button" class="st-btn warn wide" [disabled]="!network.online()" (click)="remove()">Delete</button>
     <button type="button" class="st-btn" (click)="deleting.set(null)">Cancel</button>
   </div>
 </app-dialog>
