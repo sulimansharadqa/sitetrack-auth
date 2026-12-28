@@ -1,0 +1,29 @@
+<h1>Dashboard</h1>
+@if (kpiError()) {
+  <p class="formerr" role="alert">{{ kpiError() }}</p>
+}
+@if (kpis(); as k) {
+  <div class="st-figs">
+    <a class="st-fig" routerLink="/projects"><span class="v">{{ k.activeProjectsCount }}</span><span class="l">Active projects</span></a>
+    <div class="st-fig warn"><span class="v">{{ k.overdueTasksCount }}</span><span class="l">Overdue tasks</span></div>
+    <div class="st-fig"><span class="v">{{ k.openSnagsCount }}</span><span class="l">Open snags</span></div>
+    <div class="st-fig"><span class="v">{{ k.averageProgressPercent }}%</span><span class="l">Average progress</span></div>
+  </div>
+}
+@if (chartError()) {
+  <p class="formerr" role="alert">{{ chartError() }}</p>
+}
+@if (charts()) {
+  <section class="box">
+    <h2 class="mini-h">Tasks completed per week</h2>
+    <div class="chart">
+      <canvas baseChart type="bar" [data]="velocity()" [options]="velocityOptions" role="img" aria-label="Tasks completed per week"></canvas>
+    </div>
+  </section>
+  <section class="box">
+    <h2 class="mini-h">Open snags by severity</h2>
+    <div class="chart">
+      <canvas baseChart type="bar" [data]="severity()" [options]="severityOptions" role="img" aria-label="Open snags by severity per project"></canvas>
+    </div>
+  </section>
+}
