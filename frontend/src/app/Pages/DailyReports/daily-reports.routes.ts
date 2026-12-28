@@ -2,12 +2,14 @@ import { Routes } from '@angular/router';
 import { roleGuard } from '../../Core/Guards/role-guard';
 
 export const dailyReportRoutes: Routes = [
-  { path: '', loadComponent: () => import('./report-list/report-list').then((m) => m.ReportList) },
+  { path: '', title: 'Daily reports', data: { back: '/projects' }, loadComponent: () => import('./report-list/report-list').then((m) => m.ReportList) },
   {
     path: 'new',
     canActivate: [roleGuard],
-    data: { roles: ['Project Manager', 'Site Engineer'] },
+    title: 'Daily report',
+    data: { roles: ['Project Manager', 'Site Engineer'], back: '/projects/:projectId/daily-reports', noTabs: true },
+    canDeactivate: [(form: { canLeave(): boolean | Promise<boolean> }) => form.canLeave()],
     loadComponent: () => import('./report-form/report-form').then((m) => m.ReportForm),
   },
-  { path: ':reportId', loadComponent: () => import('./report-detail/report-detail').then((m) => m.ReportDetail) },
+  { path: ':reportId', title: 'Daily report', data: { back: '/projects/:projectId/daily-reports', noTabs: true }, loadComponent: () => import('./report-detail/report-detail').then((m) => m.ReportDetail) },
 ];

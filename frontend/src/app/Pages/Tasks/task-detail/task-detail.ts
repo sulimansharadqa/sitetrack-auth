@@ -15,9 +15,10 @@ import { SiteDatePipe } from '../../../Shared/Pipes/site-date-pipe';
 import { relativeDue, TASK_TABS } from '../../../Shared/project-ui';
 
 type Ask = 'Block' | 'Return' | 'Unblock' | 'Approve' | 'Delete';
+import { CommentThread } from '../../../Shared/Components/comment-thread/comment-thread';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TaskForm, EnumLabelPipe, SiteDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TaskForm, CommentThread, EnumLabelPipe, SiteDatePipe],
   selector: 'app-task-detail',
   styleUrl: './task-detail.css',
   templateUrl: './task-detail.html',

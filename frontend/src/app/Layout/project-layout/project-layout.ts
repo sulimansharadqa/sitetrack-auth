@@ -1,5 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../Core/Services/auth-service';
 
 @Component({
@@ -10,6 +12,19 @@ import { AuthService } from '../../Core/Services/auth-service';
 })
 export class ProjectLayout {
   private auth = inject(AuthService);
+  private router = inject(Router);
+  // The template shows report form and detail without the project tabs.
+  hideTabs = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        let route = this.router.routerState.snapshot.root;
+        while (route.firstChild) route = route.firstChild;
+        return !!route.data['noTabs'];
+      }),
+    ),
+  );
   readonly projectId = input.required<string>();
 
   // Arrows show only when the tab strip overflows.

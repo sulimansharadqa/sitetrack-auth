@@ -82,6 +82,7 @@
             }
         </div>
     </article>
+    <app-comment-thread [taskId]="t.id" [readOnly]="isReadOnly()" />
     } @else if (!error()) {
     <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
     }
