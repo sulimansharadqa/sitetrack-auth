@@ -1,13 +1,56 @@
-@if (snags().length) {
-  <section class="box">
-    <h2 class="mini-h">Snags assigned to me ({{ snags().length }})</h2>
-    <ul>
-      @for (snag of snags(); track snag.id) {
-        <li>
-          <a [routerLink]="['/projects', snag.projectId, 'snags', snag.id]">{{ snag.title }}</a>,
-          {{ snag.severity }}, due {{ snag.dueDate | siteDate }}
-        </li>
-      }
-    </ul>
-  </section>
+@if (critical().length) {
+<section class="box stack">
+  <h2>Critical safety snag</h2>
+  <div class="cards">
+    @for (snag of critical(); track snag.id) {
+    <ng-container *ngTemplateOutlet="card; context: { $implicit: snag, first: true }" />
+    }
+  </div>
+</section>
 }
+
+<!-- the page puts its task list here, between the critical snags and the other snags -->
+<ng-content />
+
+@if (rest().length) {
+<details class="box fold" id="sec-snags" open>
+  <summary>
+    <h2>Snags</h2>
+  </summary>
+  <div class="cards">
+    @for (snag of rest(); track snag.id) {
+    <ng-container *ngTemplateOutlet="card; context: { $implicit: snag, first: false }" />
+    }
+  </div>
+</details>
+}
+
+<ng-template #card let-snag let-first="first">
+  <article class="st-card tap" [class.flagged]="first">
+    <span class="st-tab assigned">
+      <svg width="16" height="16" aria-hidden="true">
+        <use href="assets/icons.svg#g-s-assigned" />
+      </svg>
+      <span class="st-tab-label">Assigned</span>
+    </span>
+    @if (first) {
+    <h3>{{ snag.title }}</h3>
+    } @else {
+    <a [routerLink]="['/projects', snag.projectId, 'snags', snag.id]">
+      <h3>{{ snag.title }}</h3>
+    </a>
+    }
+    <p class="st-meta">{{ snag.location }}</p>
+    <p class="snag-sev">
+      <span class="st-sev" [class]="asSnag(snag).severity.toLowerCase()">
+        <svg width="20" height="20" aria-hidden="true">
+          <use [attr.href]="'assets/icons.svg#' + severityIcons[asSnag(snag).severity]" />
+        </svg>
+        <span class="st-sev-label">{{ snag.severity }}</span>
+      </span>
+    </p>
+    @if (first) {
+    <a class="st-btn main wide" [routerLink]="['/projects', snag.projectId, 'snags', snag.id]">Open snag</a>
+    }
+  </article>
+</ng-template>

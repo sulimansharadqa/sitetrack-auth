@@ -1,44 +1,62 @@
-<div>
-    @if (loading()) {
-    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
-    } @else if (error()) {
-    <div class="st-state">
-        <b role="alert">{{ error() }}</b>
-        <button type="button" class="st-btn desk" (click)="load()">Retry</button>
-    </div>
-    } @else {
-    @if (tasks().length) {
-    <details class="box fold" open>
-        <summary>
-            <h2>Tasks</h2>
-        </summary>
-        @if (first(); as task) {
-        <section class="stack">
-            <h3 class="mini-h">Do this first</h3>
-            <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: true }" />
-        </section>
-        }
-        @for (group of groups(); track group.name) {
-        <details class="fold" [open]="group.open">
-            <summary class="mini-h">{{ group.name }} ({{ group.tasks.length }})</summary>
-            <div class="cards">
-                @for (task of group.tasks; track task.id) {
-                <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: false }" />
-                }
-            </div>
+<div class="page-gap">
+    <app-my-snags #snags>
+        <nav class="jump-bar" aria-label="Page sections">
+            @if (openTasks().length) {
+            <button type="button" class="focus-chip" (click)="jump('sec-tasks')">Tasks <b>{{ openTasks().length
+                    }}</b></button>
+            }
+            @if (snags.rest().length) {
+            <button type="button" class="focus-chip" (click)="jump('sec-snags')">Snags <b>{{ snags.rest().length
+                    }}</b></button>
+            }
+            @if (reports.items().length) {
+            <button type="button" class="focus-chip" (click)="jump('sec-reports')">Reports <b>{{ reports.items().length
+                    }}</b></button>
+            }
+        </nav>
+        @if (loading()) {
+        <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+        </div>
+        } @else if (error()) {
+        <div class="st-state">
+            <b role="alert">{{ error() }}</b>
+            <button type="button" class="st-btn desk" (click)="load()">Retry</button>
+        </div>
+        } @else {
+        @if (tasks().length) {
+        <details class="box fold" id="sec-tasks" open>
+            <summary>
+                <h2>Tasks</h2>
+            </summary>
+            @if (first(); as task) {
+            <section class="stack">
+                <h3 class="mini-h">Do this first</h3>
+                <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: true }" />
+            </section>
+            }
+            @for (group of groups(); track group.name) {
+            <details class="fold" [open]="group.open">
+                <summary class="mini-h">{{ group.name }} ({{ group.tasks.length }})</summary>
+                <div class="cards">
+                    @for (task of group.tasks; track task.id) {
+                    <ng-container *ngTemplateOutlet="card; context: { $implicit: task, first: false }" />
+                    }
+                </div>
+            </details>
+            }
         </details>
         }
-    </details>
-    }
-    @if (!openTasks().length) {
-    <div class="st-state">
-        <b>{{ tasks().length ? 'Nothing assigned to you.' : 'No tasks assigned to you yet.' }}</b>
-        <p>{{ tasks().length ? 'New tasks show up here.' : 'Your manager assigns tasks.' }} Check
-            <a routerLink="/projects">your projects</a>.
-        </p>
-    </div>
-    }
-    }
+        @if (!openTasks().length) {
+        <div class="st-state">
+            <b>{{ tasks().length ? 'Nothing assigned to you.' : 'No tasks assigned to you yet.' }}</b>
+            <p>{{ tasks().length ? 'New tasks show up here.' : 'Your manager assigns tasks.' }} Check
+                <a routerLink="/projects">your projects</a>.
+            </p>
+        </div>
+        }
+        }
+    </app-my-snags>
+    <app-today-reports #reports />
 </div>
 
 <ng-template #card let-task let-first="first">

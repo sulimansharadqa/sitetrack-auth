@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, Subscription } from 'rxjs';
@@ -16,7 +16,7 @@ import { EnumLabelPipe } from '../../../Shared/Pipes/enum-label-pipe';
 import { FileUrlPipe } from '../../../Shared/Pipes/file-url-pipe';
 import { TASK_TABS } from '../../../Shared/project-ui';
 
-type FilterKey = 'search' | 'projectId' | 'authorId';
+type FilterKey = 'search' | 'projectId' | 'authorId' | 'taskId';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, Dialog, EnumLabelPipe, FileUrlPipe],
@@ -33,6 +33,8 @@ export class TaskComments implements OnInit, OnDestroy {
   private searchBox = viewChild.required<ElementRef<HTMLInputElement>>('searchBox');
   private request?: Subscription;
   network = inject(NetworkService);
+  // From ?taskId= when opened from a task page.
+  readonly taskId = input<string>();
   tabs = TASK_TABS;
 
   more = signal(false);
@@ -50,21 +52,24 @@ export class TaskComments implements OnInit, OnDestroy {
     search: new FormControl('', { nonNullable: true }),
     projectId: new FormControl('', { nonNullable: true }),
     authorId: new FormControl('', { nonNullable: true }),
+    taskId: new FormControl('', { nonNullable: true }),
   });
   private applied = signal(this.filters.getRawValue());
 
   chips = computed(() => {
-    const { search, projectId, authorId } = this.applied();
+    const { search, projectId, authorId, taskId } = this.applied();
     const chips: { key: FilterKey; label: string; value: string }[] = [];
     if (search) chips.push({ key: 'search', label: 'Search', value: `“${search}”` });
     if (projectId) chips.push({ key: 'projectId', label: 'Project', value: this.projects().find((p) => String(p.id) === projectId)?.name ?? `#${projectId}` });
     if (authorId) chips.push({ key: 'authorId', label: 'Author', value: this.users().find((u) => String(u.id) === authorId)?.fullName ?? `#${authorId}` });
+    if (taskId) chips.push({ key: 'taskId', label: 'Task', value: this.comments()[0]?.taskTitle ?? `#${taskId}` });
     return chips;
   });
 
   ngOnInit(): void {
-    this.projectService.getPage({ page: 1, pageSize: 100, sortBy: 'name', sortDesc: false, search: '', status: '', managerId: null }).subscribe({ next: (r) => this.projects.set(r.items), error: () => {} });
-    this.userService.getAll().subscribe({ next: (users) => this.users.set(users), error: () => {} });
+    this.filters.controls.taskId.setValue(this.taskId() ?? '');
+    this.projectService.getPage({ page: 1, pageSize: 100, sortBy: 'name', sortDesc: false, search: '', status: '', managerId: null }).subscribe({ next: (r) => this.projects.set(r.items), error: () => { } });
+    this.userService.getAll().subscribe({ next: (users) => this.users.set(users), error: () => { } });
     this.filters.controls.search.valueChanges.pipe(debounceTime(300)).subscribe(() => this.load(1));
     this.filters.controls.projectId.valueChanges.subscribe(() => this.load(1));
     this.filters.controls.authorId.valueChanges.subscribe(() => this.load(1));
@@ -81,7 +86,7 @@ export class TaskComments implements OnInit, OnDestroy {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.request = this.commentService.getAll(page, filters.search.trim(), filters.projectId, filters.authorId).subscribe({
+    this.request = this.commentService.getAll(page, filters.search.trim(), filters.projectId, filters.authorId, filters.taskId).subscribe({
       next: (result) => {
         // Deleting the last item of the last page steps back one page.
         if (!result.items.length && page > 1) return this.load(page - 1);
