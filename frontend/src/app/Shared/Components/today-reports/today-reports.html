@@ -1,17 +1,21 @@
 @if (items().length) {
-  <section class="box">
-    <h2 class="mini-h">Today's reports</h2>
-    <ul>
-      @for (item of items(); track item.projectId) {
-        <li>
-          {{ item.projectName }}:
-          @if (item.submitted) {
-            <a [routerLink]="['/projects', item.projectId, 'daily-reports', item.reportId]">sent</a>
-          } @else {
-            <a [routerLink]="['/projects', item.projectId, 'daily-reports', 'new']">not sent yet, add it</a>
-          }
-        </li>
+<details class="box fold" id="sec-reports" open>
+  <summary>
+    <h2>Today's reports</h2>
+  </summary>
+  <div class="cards">
+    @for (item of items(); track item.projectId) {
+    <div class="stack">
+      <h3>{{ item.projectName }}</h3>
+      @if (item.submitted) {
+      <a class="st-btn wide" [routerLink]="['/projects', item.projectId, 'daily-reports', item.reportId]">View today's
+        report</a>
+      } @else {
+      <a class="st-btn wide main" [routerLink]="['/projects', item.projectId, 'daily-reports', 'new']">Take photos and
+        report</a>
       }
-    </ul>
-  </section>
+    </div>
+    }
+  </div>
+</details>
 }

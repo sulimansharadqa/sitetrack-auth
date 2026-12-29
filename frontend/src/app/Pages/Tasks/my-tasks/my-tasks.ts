@@ -5,11 +5,13 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../../Core/Services/api-error';
 import { TaskService } from '../../../Core/Services/task-service';
 import { TaskDto } from '../../../Models/task';
+import { MySnags } from '../../../Shared/Components/my-snags/my-snags';
+import { TodayReports } from '../../../Shared/Components/today-reports/today-reports';
 import { EnumLabelPipe } from '../../../Shared/Pipes/enum-label-pipe';
 import { daysUntil, relativeDue, TASK_TABS } from '../../../Shared/project-ui';
 
 @Component({
-  imports: [NgTemplateOutlet, RouterLink, EnumLabelPipe],
+  imports: [NgTemplateOutlet, RouterLink, MySnags, TodayReports, EnumLabelPipe],
   selector: 'app-my-tasks',
   styleUrl: './my-tasks.css',
   templateUrl: './my-tasks.html',
@@ -50,6 +52,13 @@ export class MyTasks implements OnInit {
       { name: 'Done, last 7 days', open: false, tasks: done },
     ].filter((g) => g.tasks.length > 0);
   });
+
+  // A plain "#id" link would reload the app because of <base href="/">.
+  jump(id: string) {
+    const section = document.getElementById(id);
+    section?.setAttribute('open', '');
+    section?.scrollIntoView();
+  }
 
   comments(count: number) {
     return count ? `, ${count} comment${count > 1 ? 's' : ''}` : '';
