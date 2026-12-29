@@ -8,6 +8,7 @@ import { UserService } from '../../../Core/Services/user-service';
 import { UserDto } from '../../../Models/user';
 import { Dialog } from '../../../Shared/Components/dialog/dialog';
 import { FileUrlPipe } from '../../../Shared/Pipes/file-url-pipe';
+import { AuthService } from '../../../Core/Services/auth-service';
 
 @Component({
   imports: [ReactiveFormsModule, Dialog, FileUrlPipe],
@@ -19,6 +20,7 @@ export class Profile implements OnInit, OnDestroy {
   private users = inject(UserService);
   private toast = inject(ToastService);
   private images = inject(ImageResize);
+    protected auth = inject(AuthService);
 
   menuOpen = signal(false);
   cameraOpen = signal(false);

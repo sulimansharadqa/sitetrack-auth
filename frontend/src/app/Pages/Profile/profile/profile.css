@@ -96,3 +96,18 @@ h2 small { margin-inline-start: 6px; }
   border-radius: 8px;
   background: #000;
 }
+
+.logout {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 725px;
+  margin-top: 16px;
+  border-color: var(--st-red);
+  background: var(--st-red);
+  color: #fff;
+}
+
+/* Same breakpoint where the side menu (with its own sign out) appears */
+@media (min-width: 1024px) {
+  .logout { display: none; }
+}
