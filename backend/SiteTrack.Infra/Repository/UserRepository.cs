@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Repository;
 using SiteTrack.Infra.Data;
+using SiteTrack.Core.Enums;
 
 namespace SiteTrack.Infra.Repository
 {
@@ -14,6 +15,11 @@ namespace SiteTrack.Infra.Repository
         {
             _context = context;
         }
+
+        public Task<bool> ManagesOpenProjectAsync(int userId) =>
+    _context.Projects.AnyAsync(p =>
+        p.ManagerId == userId &&
+        p.Status != ProjectStatus.Completed);
 
         // Checks whether a user with the specified email already exists.
         // Used to prevent duplicate email registrations.

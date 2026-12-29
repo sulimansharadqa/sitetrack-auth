@@ -6,6 +6,7 @@ namespace SiteTrack.Core.Repository
     {
         Task<bool> EmailExistsAsync(string email);
         Task<bool> RoleExistsAsync(int roleId);
+        Task<bool> ManagesOpenProjectAsync(int userId);
 
         Task<List<Role>> GetRolesAsync();
         Task AddAsync(User user);

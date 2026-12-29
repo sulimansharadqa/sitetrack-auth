@@ -223,6 +223,12 @@ namespace SiteTrack.Infra.Service
                 return UserMapping.ToResponseDto(user);
             }
 
+            if (await userRepository.ManagesOpenProjectAsync(userId))
+            {
+                throw new BadRequestException(
+                    "This user still manages a project. Complete the project before changing the role.");
+            }
+
             user.RoleId = roleId;
 
             await userRepository.UpdateAsync(user);
