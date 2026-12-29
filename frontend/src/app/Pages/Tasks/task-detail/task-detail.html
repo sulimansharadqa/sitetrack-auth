@@ -19,6 +19,9 @@
         <div class="st-note" [class.blocked]="t.status === 'Blocked'">
             <b>{{ t.status === 'Blocked' ? 'Blocked reason' : 'Returned' }}</b><br />
             <span>{{ t.returnReason || 'No reason recorded.' }}</span>
+            @if (t.status === 'Blocked' && !isReadOnly()) {
+            <button type="button" class="linkbtn" (click)="goToComments()">Add a note in Comments below.</button>
+            }
             @if (t.status === 'Blocked' && !isBoss() && project(); as p) {
             <span><br />Waiting for {{ p.managerName }} to unblock.</span>
             }
@@ -52,7 +55,7 @@
         @if (isReadOnly()) {
         <p class="st-note">Completed project is read-only.</p>
         }
-        <div class="task-actions-row" [hidden]="!actions().length && !canEdit()">
+        <div class="task-actions-row" [hidden]="!actions().length && !canEdit() && !isAdmin()">
             <!-- always in the page: the styles hide the phone nav when a sticky bar exists -->
             <div class="sticky-bar task-sticky" [hidden]="!primary()">
                 <div class="st-acts">
@@ -69,14 +72,22 @@
                     (click)="run(action)">{{ labels[action] }}</button>
                 }
             </div>
-            @if (canEdit()) {
+            @if (canEdit() || isAdmin()) {
             <details class="task-more">
                 <summary class="st-btn desk">More actions</summary>
                 <div class="st-acts">
+                    @if (canEdit()) {
                     <button type="button" class="st-btn desk" (click)="editOpen.set(true)">Edit task</button>
+                    }
+                    @if (isAdmin()) {
+                    <a class="st-btn desk" routerLink="/admin/task-comments" [queryParams]="{ taskId: t.id }">All
+                        comments (admin)</a>
+                    }
+                    @if (canEdit()) {
                     <div class="danger-zone">
                         <button type="button" class="st-btn desk warn" (click)="ask('Delete')">Delete task</button>
                     </div>
+                    }
                 </div>
             </details>
             }
@@ -84,12 +95,13 @@
     </article>
     <app-comment-thread [taskId]="t.id" [readOnly]="isReadOnly()" />
     } @else if (!error()) {
-    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i></div>
+    <div class="st-skel" role="status" aria-label="Loading"><i class="skel-wide"></i><i class="skel-mid"></i><i></i>
+    </div>
     }
 </div>
 
-<dialog #box class="st-sheet" [class.danger]="asking() === 'Block' || asking() === 'Delete'"
-    aria-labelledby="ask-title" (close)="asking.set(null)" (cancel)="dismiss($event)">
+<dialog #box class="st-sheet" [class.danger]="asking() === 'Block' || asking() === 'Delete'" aria-labelledby="ask-title"
+    (close)="asking.set(null)" (cancel)="dismiss($event)">
     @if (asking(); as kind) {
     <div class="sheet-head">
         <h2 id="ask-title">{{ sheets[kind].title }}</h2>
@@ -101,7 +113,8 @@
                 @switch (kind) {
                 @case ('Block') {
                 <p><b>{{ task()?.title }}</b> will be marked <b>Blocked</b> and work stops until
-                    <b>{{ project()?.managerName }}</b> unblocks it.</p>
+                    <b>{{ project()?.managerName }}</b> unblocks it.
+                </p>
                 }
                 @case ('Unblock') {
                 <p><b>{{ task()?.title }}</b> will move from <b>Blocked</b> back to <b>In progress</b>.</p>

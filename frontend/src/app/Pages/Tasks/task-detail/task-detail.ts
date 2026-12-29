@@ -70,6 +70,7 @@ export class TaskDetail implements OnInit {
     Unblock: 'Task unblocked',
   };
 
+  isAdmin = computed(() => this.auth.isAdmin());
   isBoss = computed(() => this.auth.isAdmin() || this.project()?.managerId === this.auth.userId());
   private isAssignee = computed(() => this.task()?.assigneeId === this.auth.userId());
   isReadOnly = computed(() => this.project()?.status === 'Completed');
@@ -121,6 +122,10 @@ export class TaskDetail implements OnInit {
       },
       error: (error) => this.error.set(errorMessage(error, 'Could not load the task.')),
     });
+  }
+
+  goToComments() {
+    document.getElementById('comment-' + this.taskId())?.focus();
   }
 
   run(action: TaskAction) {
