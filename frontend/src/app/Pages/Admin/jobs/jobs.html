@@ -1,11 +1,133 @@
-<h1>Background jobs</h1>
-<div class="stack">
-  @for (job of jobs; track job.id) {
-    <article class="st-card">
-      <h3>{{ job.title }}</h3>
-      <p class="st-meta">{{ job.schedule }}</p>
-      <button type="button" class="st-btn main" [disabled]="running() === job.id" (click)="run(job.id)">Run now</button>
-    </article>
-  }
+<div id="jobs">
+  <div id="jobs-view">
+    <p class="job-lead">
+      SiteTrack runs these checks on a schedule. All times are Amman (GMT+3). Each run is recorded in the
+      <a routerLink="/admin" [queryParams]="{ action: 'Run', entityName: 'Job' }">Audit log</a>.
+    </p>
+    <div class="row between">
+      <p class="st-meta" id="jobs-count" role="status">
+        {{ jobs().length }} scheduled {{ jobs().length === 1 ? 'check' : 'checks' }}
+      </p>
+      <div class="job-tools">
+        <button type="button" class="st-btn desk" (click)="openHangfire()">Open Hangfire</button>
+        <button
+          type="button"
+          class="st-btn desk"
+          id="run-all"
+          [disabled]="!network.online() || allBusy()"
+          [attr.aria-busy]="allBusy() ? 'true' : null"
+          (click)="requestRunAll()"
+        >
+          @if (allBusy()) {
+            <span class="spin" aria-hidden="true"></span>Running {{ batchIndex() }} of {{ jobs().length }}…
+          } @else {
+            Run all checks
+          }
+        </button>
+      </div>
+    </div>
+    <p class="job-batch" role="status">{{ batchMessage() }}</p>
+    <ul class="job-list">
+      @for (job of jobs(); track job.id) {
+        <li class="st-card job" [attr.data-fn-name]="job.id">
+          <span class="st-tab" [class]="tabClass(job.state)">
+            <svg width="16" height="16" aria-hidden="true">
+              <use [attr.href]="'assets/icons.svg#' + tabIcon(job.state)" />
+            </svg>
+            <span class="st-tab-label">{{ job.state }}</span>
+          </span>
+          <div class="job-main">
+            <h2>{{ job.name }}</h2>
+            <p class="st-meta job-desc">{{ job.description }}</p>
+          </div>
+          <dl class="job-facts">
+            <div>
+              <dt>Schedule</dt>
+              <dd class="job-sched">{{ job.schedule }}</dd>
+            </div>
+            <div>
+              <dt>Next run</dt>
+              <dd class="job-next">{{ nextLabel(job.nextRunAt) }}</dd>
+            </div>
+            <div>
+              <dt>Last run</dt>
+              <dd class="job-last">
+                @if (!job.lastRunAt) {
+                  Never
+                } @else {
+                  Queued {{ fullDate(job.lastRunAt) }}{{ doneText(job) }}
+                  @if (job.lastRunId) {
+                    ·
+                    <a
+                      routerLink="/admin"
+                      [queryParams]="{ action: 'Run', entityName: 'Job', search: 'Job ' + job.lastRunId }"
+                      [attr.aria-label]="'Job #' + job.lastRunId + ' in the Audit log'"
+                      >Job #{{ job.lastRunId }}</a
+                    >
+                  }
+                }
+              </dd>
+            </div>
+          </dl>
+          <div class="st-acts">
+            <button
+              type="button"
+              class="st-btn main"
+              [attr.aria-label]="'Run now: ' + job.name"
+              [attr.aria-busy]="job.queuing ? 'true' : null"
+              [disabled]="!network.online() || job.queuing || job.cooldownLeft > 0"
+              (click)="submit(job)"
+            >
+              @if (job.queuing) {
+                <span class="spin" aria-hidden="true"></span>Queuing
+              } @else if (job.cooldownLeft > 0) {
+                Queued · retry in {{ job.cooldownLeft }}s
+              } @else {
+                Run now
+              }
+            </button>
+          </div>
+          <p class="job-status" role="status">{{ job.statusMessage }}</p>
+          <p class="job-err" [hidden]="!job.errorMessage">
+            <span class="err-msg" role="alert">{{ job.errorMessage }}</span>
+            @if (!job.errorOffline) {
+              <button
+                type="button"
+                class="st-btn"
+                [disabled]="job.cooldownLeft > 0"
+                (click)="submit(job)"
+              >
+                {{ job.cooldownLeft > 0 ? 'Retry in ' + job.cooldownLeft + 's' : 'Retry' }}
+              </button>
+            }
+          </p>
+        </li>
+      }
+    </ul>
+  </div>
 </div>
-<button type="button" class="st-btn wide" (click)="openHangfire()">Open Hangfire dashboard</button>
+
+<dialog
+  #confirmDialog
+  class="st-sheet"
+  aria-labelledby="jobs-confirm-title"
+  (close)="onDialogClose()"
+  (pointerdown)="onDialogPointerDown($event)"
+  (click)="onDialogClick($event)"
+>
+  @if (confirmPrompt(); as prompt) {
+    <div class="sheet-head">
+      <h2 id="jobs-confirm-title">{{ prompt.title }}</h2>
+      <button type="button" class="sheet-x" aria-label="Close" (click)="closeDialog(false)">×</button>
+    </div>
+    <form class="sheet-form" (ngSubmit)="closeDialog(true)">
+      <div class="sheet-body">
+        <p>{{ prompt.body }}</p>
+      </div>
+      <div class="st-acts sheet-foot">
+        <button type="submit" class="st-btn main wide">{{ prompt.submitLabel }}</button>
+        <button type="button" class="st-btn" (click)="closeDialog(false)">Cancel</button>
+      </div>
+    </form>
+  }
+</dialog>

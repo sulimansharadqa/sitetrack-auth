@@ -9,6 +9,6 @@ export class JobService {
   private http = inject(HttpClient);
 
   trigger(job: JobName) {
-    return this.http.post<{ message: string }>(`${environment.apiUrl}/admin/jobs/${job}`, {});
+    return this.http.post<{ message: string; jobId?: string }>(`${environment.apiUrl}/admin/jobs/${job}`, {});
   }
 }
