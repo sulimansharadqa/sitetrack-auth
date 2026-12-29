@@ -1,4 +1,4 @@
-﻿
+﻿using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
@@ -71,7 +71,7 @@ namespace SiteTrack.Core.Mappings
                 task?.Project?.Status,
                 task?.Status,
                 // Same overdue rule as TaskMapping.
-                task != null && task.DueDate < DateTime.UtcNow && task.Status != TaskStatus.Done
+                task != null && task.DueDate < SiteTime.OverdueBefore() && task.Status != TaskStatus.Done
             );
         }
     }

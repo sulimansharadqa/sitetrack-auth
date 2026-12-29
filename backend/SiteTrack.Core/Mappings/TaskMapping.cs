@@ -1,4 +1,5 @@
-﻿using SiteTrack.Core.DTOs;
+﻿using SiteTrack.Core.Common;
+using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using TaskStatus = SiteTrack.Core.Enums.TaskStatus;
 
@@ -40,7 +41,7 @@ namespace SiteTrack.Core.Mappings
         // Maps ProjectTask -> TaskResponseDto with computed IsOverdue
         public static TaskResponseDto ToResponseDto(this ProjectTask task)
         {
-            var isOverdue = task.DueDate < DateTime.UtcNow && task.Status != TaskStatus.Done;
+            var isOverdue = task.DueDate < SiteTime.OverdueBefore() && task.Status != TaskStatus.Done;
             return new TaskResponseDto(
                 Id: task.Id,
                 ProjectId: task.ProjectId,

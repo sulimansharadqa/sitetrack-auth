@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Repository;
@@ -30,8 +31,8 @@ namespace SiteTrack.Infra.Repository
 
             if (filters.OverdueOnly == true)
             {
-                var now = DateTime.UtcNow;
-                query = query.Where(t => t.DueDate < now && t.Status != TaskStatus.Done);
+                var overdueBefore = SiteTime.OverdueBefore();
+                query = query.Where(t => t.DueDate < overdueBefore && t.Status != TaskStatus.Done);
             }
 
             return await query
