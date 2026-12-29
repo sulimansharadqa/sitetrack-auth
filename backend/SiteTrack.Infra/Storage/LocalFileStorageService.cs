@@ -46,6 +46,16 @@ namespace SiteTrack.Infra.Storage
                 throw new InvalidFileException($"Invalid file type. Allowed formats: {allowedList}");
             }
 
+            // The first bytes must match the extension, so a renamed file is refused.
+            var header = new byte[12];
+            var read = await fileStream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
+            fileStream.Position = 0;
+
+            if (!HasExpectedSignature(extension, header.AsSpan(0, read)))
+            {
+                throw new InvalidFileException("The file content does not match its type.");
+            }
+
             // Get the wwwroot directory.
             var webRootPath = environment.WebRootPath
                 ?? Path.Combine(environment.ContentRootPath, "wwwroot");
@@ -77,6 +87,15 @@ namespace SiteTrack.Infra.Storage
             // Return the public image URL.
             return $"/uploads/{safeFolderName}/{uniqueFileName}";
         }
+
+        private static bool HasExpectedSignature(string extension, ReadOnlySpan<byte> header) => extension switch
+        {
+            ".jpg" or ".jpeg" => header.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }),
+            ".png" => header.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }),
+            ".webp" => header.Length >= 12 && header.StartsWith("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8),
+            ".pdf" => header.StartsWith("%PDF"u8),
+            _ => false
+        };
 
         // Deletes an existing uploaded file.
         public void DeleteFile(string? fileUrl)
