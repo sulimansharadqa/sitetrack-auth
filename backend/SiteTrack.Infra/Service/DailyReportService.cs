@@ -82,6 +82,13 @@ namespace SiteTrack.Infra.Service
             // Completed projects are read-only.
             await projectService.EnsureProjectNotCompletedAsync(projectId);
 
+            // Forms send line breaks as \r\n; count each one as a single character.
+            dto = dto with
+            {
+                WorkDone = dto.WorkDone?.ReplaceLineEndings("\n")!,
+                Problems = dto.Problems?.ReplaceLineEndings("\n")
+            };
+
             // Validate the submitted report.
             await createValidator.ValidateAndThrowAsync(dto);
 
