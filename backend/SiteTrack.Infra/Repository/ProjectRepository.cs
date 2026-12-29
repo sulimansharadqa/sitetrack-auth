@@ -86,7 +86,7 @@ namespace SiteTrack.Infra.Repository
             }
 
             // 6. Server-Side Pagination
-            int page = parameters.Page < 1 ? 1 : parameters.Page;
+            int page = Math.Clamp(parameters.Page, 1, 1_000_000);
             int pageSize = parameters.PageSize < 1 ?
                 10
                 :

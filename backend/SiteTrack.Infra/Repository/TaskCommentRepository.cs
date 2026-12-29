@@ -68,7 +68,7 @@ namespace SiteTrack.Infra.Repository
             var totalCount = await query.CountAsync();
 
             // Normalize pagination values.
-            var page = parameters.Page < 1 ? 1 : parameters.Page;
+            var page = Math.Clamp(parameters.Page, 1, 1_000_000);
 
             var pageSize = parameters.PageSize < 1
                 ? 10
