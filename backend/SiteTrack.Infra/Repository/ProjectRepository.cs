@@ -44,10 +44,11 @@ namespace SiteTrack.Infra.Repository
             // 2. Search by Name or Code
             if (!string.IsNullOrWhiteSpace(parameters.Search))
             {
-                var pattern = $"%{parameters.Search.Trim()}%";
+                var term = parameters.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+                var pattern = $"%{term}%";
                 query = query.Where(p =>
-                    EF.Functions.ILike(p.Name, pattern) ||
-                    EF.Functions.ILike(p.Code, pattern));
+                    EF.Functions.ILike(p.Name, pattern, "\\") ||
+                    EF.Functions.ILike(p.Code, pattern, "\\"));
             }
 
             // 3. Filters: Status & ManagerId
