@@ -13,12 +13,6 @@
       "updateMode": "prefetch",
       "resources": { "files": ["/assets/**", "/icons/**"] }
     }
-  ],
-  "dataGroups": [
-    {
-      "name": "api",
-      "urls": ["https://localhost:7234/api/**"],
-      "cacheConfig": { "strategy": "freshness", "maxSize": 100, "maxAge": "1d", "timeout": "5s" }
-    }
   ]
+  
 }
