@@ -12,6 +12,7 @@ namespace SiteTrack.Infra.Service
         IDailyReportRepository dailyReportRepository,
         IProjectMemberRepository projectMemberRepository,
         IProjectService projectService,
+        IProjectRepository projectRepository,
         IFileStorageService fileStorageService,
         IValidator<CreateDailyReportDto> createValidator)
         : IDailyReportService
@@ -92,7 +93,12 @@ namespace SiteTrack.Infra.Service
             // Validate the submitted report.
             await createValidator.ValidateAndThrowAsync(dto);
 
+            var project = await projectRepository.GetByIdAsync(projectId);
+            if (dto.ReportDate < DateOnly.FromDateTime(project!.StartDate))
+                throw new BadRequestException("Report date cannot be before the project start date.");
+
             // Check for an existing report by this author on this date.
+
             var reportExists =
                 await dailyReportRepository.ExistsAsync(
                     projectId,
