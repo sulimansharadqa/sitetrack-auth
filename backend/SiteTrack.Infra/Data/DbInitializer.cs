@@ -170,7 +170,7 @@ namespace SiteTrack.Infra.Data
                 StartDate = now.AddMonths(-3),
                 PlannedEndDate = now.AddMonths(6),
                 Budget = 800_000.00m,
-                CoverPhotoUrl = "https://i0.wp.com/alamerah-sg.com/wp-content/uploads/2025/06/Asset-45.png",
+                CoverPhotoUrl = "https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=1200",
                 Status = ProjectStatus.Active,
                 ManagerId = manager1.Id
             };
@@ -185,7 +185,7 @@ namespace SiteTrack.Infra.Data
                 StartDate = now.AddMonths(-5),
                 PlannedEndDate = now.AddMonths(9),
                 Budget = 3_200_000.00m,
-                CoverPhotoUrl = "https://www.hoteliermiddleeast.com/2021/05/djBhmRdN-Amman-Rotana_0.jpg",
+                CoverPhotoUrl = "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200",
                 Status = ProjectStatus.Active,
                 ManagerId = manager2.Id
             };
