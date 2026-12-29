@@ -74,7 +74,8 @@
     </form>
   </div>
 }
-
+<!-- Phones and tablets have no side menu, so sign out lives here (the side menu has it on desktop) -->
+<button type="button" class="st-btn wide logout" (click)="auth.logout()">Sign out</button>
 <input #upload type="file" accept="image/*" hidden (change)="pickFile($event)" />
 
 <app-dialog title="Profile photo" [open]="menuOpen()" (closed)="menuOpen.set(false)">
