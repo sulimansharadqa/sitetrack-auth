@@ -33,7 +33,8 @@ namespace SiteTrack.Core.Validators
                 .WithMessage("Planned end date must be greater than or equal to the start date.");
 
             RuleFor(x => x.Budget)
-                .GreaterThanOrEqualTo(0).WithMessage("Budget must be 0 or more.");
+                .GreaterThanOrEqualTo(0).WithMessage("Budget must be 0 or more.")
+                .LessThanOrEqualTo(999_999_999_999m).WithMessage("Budget is too large.");
 
             RuleFor(x => x.CoverPhotoUrl)
                 .MaximumLength(500).WithMessage("Cover photo URL cannot exceed 500 characters.")
