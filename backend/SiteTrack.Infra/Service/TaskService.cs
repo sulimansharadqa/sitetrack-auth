@@ -156,6 +156,8 @@ namespace SiteTrack.Infra.Service
             var task = await taskRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Task with ID {id} was not found.");
 
+            await projectService.EnsureMemberOrAdminAsync(task.ProjectId, currentUserId, currentUserRole);
+
             // Verify project is not Completed
             await projectService.EnsureProjectNotCompletedAsync(task.ProjectId);
 
