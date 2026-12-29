@@ -12,6 +12,6 @@
     }
   </div>
   <p class="st-meta" role="status">{{ pending() ? 'Preparing photos...' : photos().length + ' of ' + max() }}</p>
-  <input #file class="pick-in" [id]="inputId" type="file" accept="image/*" [multiple]="max() > 1" />
+  <input #file class="pick-in" [id]="inputId" type="file" accept="image/*" capture="environment" [multiple]="max() > 1" />
   <button type="button" class="st-btn photo-pick" (click)="open()"><svg width="24" height="24" aria-hidden="true"><use href="assets/icons.svg#i-camera" /></svg> <span>Add photos</span></button>
 </div>
