@@ -52,14 +52,15 @@ export class ProjectForm implements OnInit {
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date());
       this.form.controls.startDate.setValue(today);
     }
-    if (this.auth.isAdmin() && !this.isEdit()) {
-      this.userService.lookup('Project Manager').subscribe((people) => this.managers.set(people));
-    }
+   if (this.auth.isAdmin()) {
+  this.userService.lookup('Project Manager').subscribe((people) => this.managers.set(people));
+ }
     if (this.isEdit()) {
       this.form.controls.code.disable();
       this.projectService.getById(Number(this.projectId())).subscribe({
         next: (project) => {
           this.coverPhotoUrl = project.coverPhotoUrl;
+          this.managerSearch.set(project.managerName);
           this.form.patchValue({
             ...project,
             startDate: project.startDate.slice(0, 10),
@@ -111,10 +112,9 @@ export class ProjectForm implements OnInit {
       // The photo is changed from the overview menu; keep the current one here.
       coverPhotoUrl: this.coverPhotoUrl,
     };
-    const save: Observable<number> = this.isEdit()
-      ? this.projectService.update(Number(this.projectId()), body).pipe(map(() => Number(this.projectId())))
-      : this.projectService.create({ ...body, code: value.code, managerId: value.managerId }).pipe(map((p) => p.id));
-
+   const save: Observable<number> = this.isEdit()
+  ? this.projectService.update(Number(this.projectId()), { ...body, managerId: value.managerId }).pipe(map(() => Number(this.projectId())))
+  : this.projectService.create({ ...body, code: value.code, managerId: value.managerId }).pipe(map((p) => p.id));
     save.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (id) => {
         this.toast.success('Project saved.');

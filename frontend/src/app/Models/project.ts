@@ -46,7 +46,9 @@ export interface CreateProjectDto {
     managerId: number | null;
 }
 
-export type UpdateProjectDto = Omit<CreateProjectDto, 'code' | 'managerId'>;
+export type UpdateProjectDto = Omit<CreateProjectDto, 'code' | 'managerId'> & {
+    managerId?: number | null;
+};
 
 export interface ProjectQuery {
     page: number;

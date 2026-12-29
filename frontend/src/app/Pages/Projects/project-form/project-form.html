@@ -42,7 +42,7 @@
                 <input class="st-input" id="budget" formControlName="budget" type="number" min="0" step="0.01" />
                 <span class="hint">e.g. 250000.00</span>
             </div>
-            @if (auth.isAdmin() && !isEdit()) {
+            @if (auth.isAdmin())  {
             <div class="st-field search-select" (focusout)="closeManagers($event)" (keydown.escape)="managersOpen.set(false)">
                 <label for="managerId">Project manager</label>
                 <div class="search-select-control">
