@@ -1,6 +1,8 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SiteTrack.Core.Exceptions;
 
 namespace SiteTrack.API.Middleware
@@ -37,7 +39,8 @@ namespace SiteTrack.API.Middleware
                 ForbiddenException =>
                     (StatusCodes.Status403Forbidden, "Forbidden"),
 
-                ConflictException or DuplicateEmailException =>
+                ConflictException or DuplicateEmailException or
+                DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                     (StatusCodes.Status409Conflict, "Conflict"),
 
                 _ =>
@@ -68,6 +71,9 @@ namespace SiteTrack.API.Middleware
                         => exception.Message,
 
                     ValidationException => null,
+
+                    _ when statusCode == StatusCodes.Status409Conflict
+                        => "This record was just created by another request. Reload and try again.",
 
                     _ => "An unexpected error occurred."
                 },
