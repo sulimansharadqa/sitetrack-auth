@@ -17,10 +17,7 @@
 
 </div>
 
-**SiteTrack** is a backend API and database platform built with **ASP.NET Core 10** and **PostgreSQL** to replace fragmented construction site communication (WhatsApp photo threads, phone calls, and paper task logs) with a structured, auditable workflow system.
-
-> [!NOTE]
-> **Repository Scope:** This documentation covers the **Backend API, Database, Background Jobs, and Configuration**. Frontend application setup, demo account credentials, and UI screenshots will be added in a subsequent phase.
+**SiteTrack** is a web app built with **ASP.NET Core 10**, **Angular** and **PostgreSQL** to replace fragmented construction site communication (WhatsApp photo threads, phone calls, and paper task logs) with a structured, auditable workflow system.
 
 ---
 
@@ -31,6 +28,8 @@
 - [Tech Stack & Dependencies](#tech-stack--dependencies)
 - [Setup & Configuration](#setup--configuration)
 - [Running the Backend](#running-the-backend)
+- [Running the Frontend](#running-the-frontend)
+- [Screenshots](#screenshots)
 - [API & Developer Endpoints](#api--developer-endpoints)
 - [System Architecture](#system-architecture)
 - [Domain Workflows & State Machines](#domain-workflows--state-machines)
@@ -262,6 +261,75 @@ dotnet ef database update --project backend/SiteTrack.Infra --startup-project ba
 # 3. Run the API (Development environment)
 dotnet run --project backend/SiteTrack.API --launch-profile http
 ```
+
+---
+
+## Running the Frontend
+
+Needs Node.js 22.22+, 24.15+ or 26, and `npm install -g @angular/cli@22`.
+
+Trust the local certificate once, then start the backend with the `https` profile:
+
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project backend/SiteTrack.API --launch-profile https
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+ng serve
+```
+
+Open http://localhost:4200. Demo logins: `admin@sitetrack.demo`, `manager1@sitetrack.demo`, `engineer1@sitetrack.demo`, with the password from your `SeedUsers:DefaultPassword` user secret.
+
+The service worker (installable app, offline banner) only runs in a production build:
+
+```powershell
+ng build
+$env:PORT = "4200"
+npm run serve:ssr:frontend
+```
+
+---
+
+## Screenshots
+
+Taken with the seed data.
+
+### Desktop
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/login.png" alt="Sign in" width="420"><br>Sign in</td>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/dashboard.png" alt="Dashboard" width="420"><br>Dashboard</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/projects.png" alt="Projects" width="420"><br>Projects</td>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/project-overview.png" alt="Project overview" width="420"><br>Project overview</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/board.png" alt="Task board" width="420"><br>Task board</td>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/snags.png" alt="Snags" width="420"><br>Snags</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/daily-reports.png" alt="Daily reports" width="420"><br>Daily reports</td>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop/documents.png" alt="Documents" width="420"><br>Documents</td>
+  </tr>
+</table>
+
+### Mobile
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/mobile/my-tasks.png" alt="My tasks" width="200"><br>My tasks</td>
+    <td align="center" valign="top"><img src="docs/screenshots/mobile/task-detail.png" alt="Task" width="200"><br>Task</td>
+    <td align="center" valign="top"><img src="docs/screenshots/mobile/snag-detail.png" alt="Snag" width="200"><br>Snag</td>
+    <td align="center" valign="top"><img src="docs/screenshots/mobile/daily-report-form.png" alt="New daily report" width="200"><br>New daily report</td>
+  </tr>
+</table>
 
 ---
 
