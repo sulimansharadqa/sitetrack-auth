@@ -23,15 +23,15 @@ namespace SiteTrack.Core.DTOs
     /// <param name="Budget">Project budget (&gt;= 0, decimal 18,2).</param>
     /// <param name="CoverPhotoUrl">Optional cover photo URL returned by /api/projects/upload-cover.</param>
     public record UpdateProjectDto(
-        string Name,
-        string ClientName,
-        string Location,
-        DateTime StartDate,
-        DateTime PlannedEndDate,
-        decimal Budget,
-        string? CoverPhotoUrl
-        );
-
+    string Name,
+    string ClientName,
+    string Location,
+    DateTime StartDate,
+    DateTime PlannedEndDate,
+    decimal Budget,
+    string? CoverPhotoUrl,
+    int? ManagerId = null
+    );
     // DTO for the paginated project list & cards
     // ProgressPercent = totalTasks == 0 ? 0 : Math.Round((double)doneTasks / totalTasks * 100, 1)
     public record ProjectListItemDto(

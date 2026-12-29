@@ -115,6 +115,27 @@ namespace SiteTrack.Infra.Service
                 throw new BadRequestException("Completed project is read-only.");
 
             project.UpdateFromDto(dto);
+
+            // Only Admin can give the project to another manager; no value keeps the current one.
+            if (string.Equals(currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase) &&
+                dto.ManagerId is int newManagerId && newManagerId != project.ManagerId)
+            {
+                var manager = await userRepository.GetByIdWithRoleAsync(newManagerId);
+
+                if (manager is null || !manager.IsActive || manager.Role.Name != "Project Manager")
+                    throw new BadRequestException("The manager must be an active Project Manager.");
+
+                project.ManagerId = newManagerId;
+
+                if (!await projectRepository.IsUserMemberOrManagerAsync(id, newManagerId))
+                    project.Members.Add(new ProjectMember
+                    {
+                        UserId = newManagerId,
+                        ProjectRole = "Project Manager",
+                        JoinedAt = DateTime.UtcNow
+                    });
+            }
+
             await projectRepository.UpdateAsync(project);
 
             await auditService.LogAsync(
