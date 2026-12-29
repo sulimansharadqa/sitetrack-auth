@@ -1,5 +1,6 @@
 ﻿
 using FluentValidation;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 
 namespace SiteTrack.Core.Validators
@@ -22,8 +23,9 @@ namespace SiteTrack.Core.Validators
             RuleFor(x => x.ReportDate)
                 .Must(date => date != default)
                 .WithMessage("Report date is required.")
-                .Must(date => date <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
-                .WithMessage("Report date cannot be in the far future.");
+                .Must(date => date <= SiteTime.Today())
+                .WithMessage("Report date cannot be in the future.");
+
 
             RuleFor(x => x.Weather)
                 .NotEmpty()
