@@ -31,6 +31,7 @@
 - [Tech Stack & Dependencies](#tech-stack--dependencies)
 - [Setup & Configuration](#setup--configuration)
 - [Running the Backend](#running-the-backend)
+- [Running the Frontend](#running-the-frontend)
 - [API & Developer Endpoints](#api--developer-endpoints)
 - [System Architecture](#system-architecture)
 - [Domain Workflows & State Machines](#domain-workflows--state-machines)
@@ -261,6 +262,37 @@ dotnet ef database update --project backend/SiteTrack.Infra --startup-project ba
 
 # 3. Run the API (Development environment)
 dotnet run --project backend/SiteTrack.API --launch-profile http
+```
+
+---
+
+## Running the Frontend
+
+Needs Node.js 22.22+, 24.15+ or 26, and `npm install -g @angular/cli@22`.
+
+Trust the local certificate once, then start the backend with the `https` profile:
+
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project backend/SiteTrack.API --launch-profile https
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+ng serve
+```
+
+Open http://localhost:4200. Demo logins: `admin@sitetrack.demo`, `manager1@sitetrack.demo`, `engineer1@sitetrack.demo`, with the password from your `SeedUsers:DefaultPassword` user secret.
+
+The service worker (installable app, offline banner) only runs in a production build:
+
+```powershell
+ng build
+$env:PORT = "4200"
+npm run serve:ssr:frontend
 ```
 
 ---
