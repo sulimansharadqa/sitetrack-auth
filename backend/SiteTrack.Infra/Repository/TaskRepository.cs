@@ -48,7 +48,8 @@ namespace SiteTrack.Infra.Repository
                 .Include(t => t.Assignee)
                 .Include(t => t.Project)
                 .Include(t => t.Comments)
-                .Where(t => t.AssigneeId == engineerId)
+                .Where(t => t.AssigneeId == engineerId
+                    && t.Project!.Members.Any(m => m.UserId == engineerId))
                 .OrderBy(t => t.DueDate)
                 .ThenBy(t => t.Id)
                 .ToListAsync();
