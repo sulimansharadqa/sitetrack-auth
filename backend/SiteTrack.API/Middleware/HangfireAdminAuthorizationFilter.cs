@@ -1,8 +1,9 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using Hangfire.Dashboard;
 using Microsoft.IdentityModel.Tokens;
-
+using SiteTrack.Infra.Data;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 namespace SiteTrack.API.Middleware;
 
 /// <summary>
@@ -34,7 +35,7 @@ public sealed class HangfireAdminAuthorizationFilter : IDashboardAuthorizationFi
         }
 
         var configuration = httpContext.RequestServices.GetRequiredService<IConfiguration>();
-        if (!TryValidateAdminJwt(token, configuration))
+        if (!TryValidateAdminJwt(token, configuration, httpContext.RequestServices))
         {
             if (httpContext.Request.Cookies.ContainsKey(CookieName))
             {
@@ -62,7 +63,7 @@ public sealed class HangfireAdminAuthorizationFilter : IDashboardAuthorizationFi
         return true;
     }
 
-    private static bool TryValidateAdminJwt(string token, IConfiguration configuration)
+    private static bool TryValidateAdminJwt(string token, IConfiguration configuration, IServiceProvider services)
     {
         var jwtKey = configuration["Jwt:Key"];
         var issuer = configuration["Jwt:Issuer"];
@@ -93,10 +94,10 @@ public sealed class HangfireAdminAuthorizationFilter : IDashboardAuthorizationFi
                 },
                 out _);
 
-            return principal.IsInRole("Admin")
-                || principal.Claims.Any(c =>
-                    (c.Type == ClaimTypes.Role || c.Type == "role") &&
-                    string.Equals(c.Value, "Admin", StringComparison.OrdinalIgnoreCase));
+            // The token alone is not enough: the account must still be an active Admin.
+            return int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+                && services.GetRequiredService<AppDbContext>().Users
+                    .Any(u => u.Id == userId && u.IsActive && u.Role.Name == "Admin");
         }
         catch
         {
