@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
@@ -21,6 +22,7 @@ public sealed class WeeklySummaryJob(
     {
         var now = DateTime.UtcNow;
         var weekAgo = now.AddDays(-7);
+        var overdueBefore = SiteTime.OverdueBefore();
 
         var activeProjects = await dbContext.Projects
             .AsNoTracking()
@@ -33,7 +35,7 @@ public sealed class WeeklySummaryJob(
                 ManagerName = p.Manager!.FullName,
                 ManagerEmail = p.Manager!.Email,
                 TasksDoneThisWeek = p.Tasks.Count(t => t.Status == TaskStatus.Done && t.CompletedAt >= weekAgo),
-                OverdueTasks = p.Tasks.Count(t => t.Status != TaskStatus.Done && t.DueDate < now),
+                OverdueTasks = p.Tasks.Count(t => t.Status != TaskStatus.Done && t.DueDate < overdueBefore),
                 NewSnagsThisWeek = p.Snags.Count(s => s.CreatedAt >= weekAgo),
                 OpenSnags = p.Snags.Count(s => s.Status != SnagStatus.Closed)
             })

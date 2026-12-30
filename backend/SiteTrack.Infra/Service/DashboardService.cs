@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Service;
@@ -11,14 +12,14 @@ namespace SiteTrack.Infra.Service
     {
         public async Task<DashboardKpisDto> GetKpisAsync(int userId, string role)
         {
-            var now = DateTime.UtcNow;
+            //var now = DateTime.UtcNow;
             var (projectsQuery, tasksQuery, snagsQuery) = GetScopedQueries(userId, role);
 
             var activeProjectsCount = await projectsQuery
                 .CountAsync(p => p.Status == ProjectStatus.Active);
 
             var overdueTasksCount = await tasksQuery
-                .CountAsync(t => t.DueDate < now && t.Status != TaskStatus.Done);
+                .CountAsync(t => t.DueDate < SiteTime.OverdueBefore() && t.Status != TaskStatus.Done);
 
             var openSnagsCount = await snagsQuery
                 .CountAsync(s => s.Status != SnagStatus.Closed);

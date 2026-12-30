@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
@@ -21,14 +22,14 @@ public sealed class OverdueTasksJob(
 {
     public async Task ExecuteAsync()
     {
-        var now = DateTime.UtcNow;
+        var overdueBefore = SiteTime.OverdueBefore();
 
         var overdueTasks = await dbContext.Tasks
             .AsNoTracking()
             .Where(t => t.Project != null
                      && t.Project.Status == ProjectStatus.Active
                      && t.Status != TaskStatus.Done
-                     && t.DueDate < now
+                     && t.DueDate < overdueBefore
                      && t.Assignee != null
                      && t.Assignee.IsActive)
             .Select(t => new
