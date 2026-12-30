@@ -1,4 +1,5 @@
 using FluentValidation;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.DTOs;
 
 namespace SiteTrack.Core.Validators
@@ -12,7 +13,7 @@ namespace SiteTrack.Core.Validators
 
             RuleFor(x => x.DueDate)
                 .NotEmpty().WithMessage("Due date is required.")
-                .Must(d => d.Date >= DateTime.UtcNow.Date.AddDays(-1)).WithMessage("Due date cannot be in the past.");
+                .Must(d => DateOnly.FromDateTime(d) >= SiteTime.Today()).WithMessage("Due date cannot be in the past.");
         }
     }
 }
