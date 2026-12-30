@@ -22,6 +22,8 @@ namespace SiteTrack.Core.DTOs
     /// <param name="PlannedEndDate">Planned completion date (UTC, &gt;= StartDate).</param>
     /// <param name="Budget">Project budget (&gt;= 0, decimal 18,2).</param>
     /// <param name="CoverPhotoUrl">Optional cover photo URL returned by /api/projects/upload-cover.</param>
+    /// <param name="ManagerId">Optional project manager ID.</param>
+
     public record UpdateProjectDto(
     string Name,
     string ClientName,

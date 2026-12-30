@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using SiteTrack.Core.Common;
 using SiteTrack.Core.Entities;
 using SiteTrack.Core.Enums;
 using SiteTrack.Core.Exceptions;
@@ -84,7 +85,7 @@ namespace SiteTrack.Infra.Service
                 .ToList();
 
             var overdueTasks = project.Tasks
-                .Where(t => t.DueDate < now && t.Status != TaskStatus.Done)
+                .Where(t => t.DueDate < SiteTime.OverdueBefore() && t.Status != TaskStatus.Done)
                 .OrderBy(t => t.DueDate)
                 .ToList();
 
