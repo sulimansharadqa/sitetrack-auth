@@ -43,7 +43,8 @@ namespace SiteTrack.Infra.Repository
                 .Include(s => s.Project)
                 .Include(s => s.ReportedBy)
                 .Include(s => s.AssignedTo)
-                .Where(s => s.AssignedToId == userId && s.Status == SnagStatus.Assigned)
+                .Where(s => s.AssignedToId == userId && s.Status == SnagStatus.Assigned
+                    && s.Project!.Members.Any(m => m.UserId == userId))
                 .OrderBy(s => s.DueDate)
                 .ThenBy(s => s.Id)
                 .ToListAsync();
