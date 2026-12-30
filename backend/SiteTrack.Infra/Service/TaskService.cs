@@ -320,7 +320,8 @@ namespace SiteTrack.Infra.Service
             await emailService.SendEmailAsync(
                 assignee.Email,
                 "SiteTrack: New Task Assigned",
-                $"<p>You have been assigned to task <strong>{task.Title}</strong> in project <strong>{project.Name}</strong>.</p>");
+                $"<p>You have been assigned to task <strong>{WebUtility.HtmlEncode(task.Title)}</strong> in project <strong>{WebUtility.HtmlEncode(project.Name)}</strong>.</p>");
+
         }
 
         private async Task NotifyManagerOnReviewSubmittedAsync(ProjectTask task)
@@ -339,7 +340,8 @@ namespace SiteTrack.Infra.Service
                     await emailService.SendEmailAsync(
                         manager.Email,
                         "SiteTrack: Task Ready for Review",
-                        $"<p>Task <strong>{task.Title}</strong> has been submitted for review.</p>");
+                        $"<p>Task <strong>{WebUtility.HtmlEncode(task.Title)}</strong> has been submitted for review.</p>");
+
                 }
             }
         }
@@ -364,7 +366,8 @@ namespace SiteTrack.Infra.Service
                 await emailService.SendEmailAsync(
                     assignee.Email,
                     "SiteTrack: Task Returned",
-                    $"<p>Task <strong>{task.Title}</strong> was returned.</p><p>Reason: {reason.Trim()}</p>");
+                    $"<p>Task <strong>{WebUtility.HtmlEncode(task.Title)}</strong> was returned.</p><p>Reason: {WebUtility.HtmlEncode(reason.Trim())}</p>");
+
             }
         }
 

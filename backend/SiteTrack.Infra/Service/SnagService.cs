@@ -7,6 +7,7 @@ using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Mappings;
 using SiteTrack.Core.Repository;
 using SiteTrack.Core.Service;
+using System.Net;
 
 namespace SiteTrack.Infra.Service
 {
@@ -152,7 +153,8 @@ namespace SiteTrack.Infra.Service
             await emailService.SendEmailAsync(
                 assignee.Email,
                 "SiteTrack: Snag Assigned",
-                $"<p>You have been assigned to snag <strong>{snag.Title}</strong> at <strong>{snag.Location}</strong>.</p>");
+                $"<p>You have been assigned to snag <strong>{WebUtility.HtmlEncode(snag.Title)}</strong> at <strong>{WebUtility.HtmlEncode(snag.Location)}</strong>.</p>");
+
 
             logger.LogInformation(
                 "Snag #{SnagId} assigned to user #{AssigneeId} with DueDate {DueDate}",
@@ -321,7 +323,8 @@ namespace SiteTrack.Infra.Service
                     await emailService.SendEmailAsync(
                         assignee.Email,
                         "SiteTrack: Snag Reopened",
-                        $"<p>Snag <strong>{snag.Title}</strong> was reopened.</p><p>Reason: {snag.ReopenReason}</p>");
+                        $"<p>Snag <strong>{WebUtility.HtmlEncode(snag.Title)}</strong> was reopened.</p><p>Reason: {WebUtility.HtmlEncode(snag.ReopenReason)}</p>");
+
                 }
             }
 
