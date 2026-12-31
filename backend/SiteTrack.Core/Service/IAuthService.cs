@@ -6,5 +6,7 @@ namespace SiteTrack.Core.Service
     {
         Task<LoginResponseDto> LoginAsync(LoginRequestDto dto);
         Task RegisterAsync(RegisterRequestDto dto);
+        Task ForgotPasswordAsync(ForgotPasswordRequestDto dto);
+        Task ResetPasswordAsync(ResetPasswordRequestDto dto);
     }
 }
