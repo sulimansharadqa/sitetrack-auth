@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiteTrack.Core.DTOs;
 using SiteTrack.Core.Service;
@@ -33,6 +32,7 @@ namespace SiteTrack.API.Controllers
         }
 
         /// <summary>Creates a new Site Engineer account.</summary>
+        /// <remarks>Public endpoint (`[AllowAnonymous]`). The role is fixed on the server.</remarks>
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -45,5 +45,29 @@ namespace SiteTrack.API.Controllers
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>Emails a password reset link.</summary>
+        /// <remarks>Public endpoint (`[AllowAnonymous]`). Returns `204` whether or not the email is registered.</remarks>
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [AllowAnonymous]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto dto)
+        {
+            await _authService.ForgotPasswordAsync(dto);
+
+            return NoContent();
+        }
+
+        /// <summary>Sets a new password with the token from the reset email.</summary>
+        /// <remarks>Public endpoint (`[AllowAnonymous]`). The token works once and expires after 15 minutes.</remarks>
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [AllowAnonymous]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto dto)
+        {
+            await _authService.ResetPasswordAsync(dto);
+
+            return NoContent();
+        }
     }
 }

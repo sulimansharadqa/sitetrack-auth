@@ -20,4 +20,14 @@
         string Password,
         string ConfirmPassword
     );
+
+    public record ForgotPasswordRequestDto(
+    string Email
+    );
+
+    public record ResetPasswordRequestDto(
+        string Token,
+        string Password,
+        string ConfirmPassword
+    );
 }

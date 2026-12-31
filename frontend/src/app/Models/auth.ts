@@ -14,6 +14,12 @@ export interface RegisterRequest {
     confirmPassword: string;
 }
 
+export interface ResetPasswordRequest {
+    token: string;
+    password: string;
+    confirmPassword: string;
+}
+
 export interface LoginResponse {
     token: string;
     email: string;

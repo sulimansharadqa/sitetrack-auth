@@ -42,6 +42,9 @@ namespace SiteTrack.Infra.Data.Configurations
             builder.Property(u => u.PasswordHash)
                 .IsRequired();
 
+            builder.Property(u => u.PasswordResetTokenHash)
+                .HasMaxLength(64);
+
             builder.Property(u => u.IsActive)
                 .IsRequired()
                 .HasDefaultValue(true);

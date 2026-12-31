@@ -8,7 +8,10 @@ using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 
 namespace SiteTrack.Infra.Service
@@ -18,15 +21,21 @@ namespace SiteTrack.Infra.Service
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly IValidator<RegisterRequestDto> _registerValidator;
+        private readonly IValidator<ResetPasswordRequestDto> _resetPasswordValidator;
+        private readonly IEmailService _emailService;
 
         public AuthService(
             AppDbContext context,
             IConfiguration configuration,
-            IValidator<RegisterRequestDto> registerValidator)
+            IValidator<RegisterRequestDto> registerValidator,
+            IValidator<ResetPasswordRequestDto> resetPasswordValidator,
+            IEmailService emailService)
         {
             _context = context;
             _configuration = configuration;
             _registerValidator = registerValidator;
+            _resetPasswordValidator = resetPasswordValidator;
+            _emailService = emailService;
         }
 
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
@@ -148,5 +157,65 @@ namespace SiteTrack.Infra.Service
 
             await _context.SaveChangesAsync();
         }
+
+        public async Task ForgotPasswordAsync(ForgotPasswordRequestDto dto)
+        {
+            var email = dto.Email.Trim().ToLowerInvariant();
+            var user = await _context.Users
+                .SingleOrDefaultAsync(u => u.Email == email && u.IsActive);
+
+            // The caller gets the same answer, so it cannot tell which emails are registered.
+            if (user == null)
+            {
+                return;
+            }
+
+            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+            user.PasswordResetTokenHash = HashToken(token);
+            user.PasswordResetExpiresAt = DateTime.UtcNow.AddMinutes(15);
+            await _context.SaveChangesAsync();
+
+            var baseUrl = _configuration["Frontend:BaseUrl"] ?? "http://localhost:4200";
+
+            await _emailService.SendEmailAsync(
+                user.Email,
+                "Reset your SiteTrack password",
+                $"<p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>" +
+                $"<p><a href=\"{baseUrl}/reset-password?token={token}\">Set a new password</a></p>" +
+                "<p>The link works once and expires in 15 minutes. If you did not ask for it, ignore this email.</p>");
+        }
+
+        public async Task ResetPasswordAsync(ResetPasswordRequestDto dto)
+        {
+            var validationResult = await _resetPasswordValidator.ValidateAsync(dto);
+
+            if (!validationResult.IsValid)
+            {
+                throw new ValidationException(validationResult.Errors);
+            }
+
+            var tokenHash = HashToken(dto.Token);
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            var now = DateTime.UtcNow;
+
+            // One statement checks and clears the token, so two requests cannot both use it.
+            var updated = await _context.Users
+                .Where(u => u.PasswordResetTokenHash == tokenHash &&
+                            u.PasswordResetExpiresAt > now &&
+                            u.IsActive)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.PasswordHash, passwordHash)
+                    .SetProperty(u => u.PasswordResetTokenHash, (string?)null)
+                    .SetProperty(u => u.PasswordResetExpiresAt, (DateTime?)null));
+
+            if (updated == 0)
+            {
+                throw new BadRequestException("This reset link is invalid or has expired.");
+            }
+        }
+
+        private static string HashToken(string token) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
 }
