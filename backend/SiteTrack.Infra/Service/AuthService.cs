@@ -7,8 +7,6 @@ using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
 
 
 namespace SiteTrack.Infra.Service
@@ -44,13 +42,14 @@ namespace SiteTrack.Infra.Service
                 throw new UnauthorizedException("Invalid email or password.");
             }
 
-            if (!user.IsActive)
-            {
-                throw new UnauthorizedException("Your account is deactivated.");
-            }
             if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
                 throw new UnauthorizedException("Invalid email or password.");
+            }
+
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedException("Your account is deactivated.");
             }
 
             var jwtKey = _configuration["Jwt:Key"];
