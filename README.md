@@ -155,6 +155,7 @@ CREATE DATABASE "SiteTrackDb";
 | `SmtpSettings:Password` | SMTP password | Your SMTP password |
 | `SmtpSettings:FromEmail` | Sender address for notification emails | `noreply@sitetrack.local` |
 | `Cors:AllowedOrigins` | Allowed frontend origins (defaults to `localhost:4200`, `localhost:8080`, `127.0.0.1:8080`) | Array of origin URLs |
+| `Frontend:BaseUrl` | Address used in password reset links (optional) | `http://localhost:4200` |
 
 > [!IMPORTANT]
 > **`Jwt:Key` Must Be Valid Base64:** `AuthService.cs` and `Program.cs` decode `Jwt:Key` using `Convert.FromBase64String(...)`. Passing a plain-text string instead of Base64 will throw a `FormatException` at login or token validation. Generate a valid 256-bit Base64 key using one of the commands below.
@@ -295,6 +296,15 @@ npm run serve:ssr:frontend
 
 ---
 
+## Register and Password Reset
+
+- `/register` creates a Site Engineer account. Passwords are hashed with BCrypt.
+- `/forgot-password` emails a reset link. It works once and expires after 15 minutes. Only a hash of the token is stored.
+- To see the emails locally, run `smtp4dev` and set the `SmtpSettings` keys above.
+- `/tasks/my` is the page a Site Engineer sees after signing in. Visitors who are not signed in go to `/login`.
+
+---
+
 ## Screenshots
 
 Taken with the seed data.
@@ -363,7 +373,7 @@ When running with `ASPNETCORE_ENVIRONMENT=Development`:
 
 | Controller | Base Route | Key Capabilities |
 | --- | --- | --- |
-| `AuthController` | `/api/auth` | `POST /login` (`[AllowAnonymous]`) |
+| `AuthController` | `/api/auth` | `POST /login`, `/register`, `/forgot-password`, `/reset-password` (`[AllowAnonymous]`) |
 | `UsersController` | `/api/users` | Admin user CRUD, search, role change, status toggle; `me/profile`, `me/profile/photo`, `me/change-password` |
 | `RolesController` | `/api/roles` | Admin-only `GET` list of roles with their ids |
 | `ProjectsController` | `/api/projects` | Paginated/filtered/sorted project list, detail, create, update, `PATCH /{id}/status`, `POST /upload-cover`, delete |
