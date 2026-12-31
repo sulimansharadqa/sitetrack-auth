@@ -4,7 +4,7 @@ import { computed, inject, Service, signal, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, RegisterRequest } from '../../Models/auth';
+import { LoginRequest, LoginResponse, RegisterRequest, ResetPasswordRequest } from '../../Models/auth';
 
 const KEY = 'session';
 
@@ -55,6 +55,14 @@ export class AuthService {
 
   register(body: RegisterRequest) {
     return this.http.post<void>(`${this.baseUrl}/register`, body);
+  }
+
+  forgotPassword(email: string) {
+    return this.http.post<void>(`${this.baseUrl}/forgot-password`, { email });
+  }
+
+  resetPassword(body: ResetPasswordRequest) {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, body);
   }
 
   isLoggedIn(): boolean {

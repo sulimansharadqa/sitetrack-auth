@@ -25,11 +25,13 @@
                 @if (form.controls.password.touched && form.controls.password.invalid) {
                 <span class="err">Enter your password.</span>
                 }
+                <p class="switch"><a routerLink="/forgot-password">Forgot password?</a></p>
             </div>
             <button class="st-btn main wide" type="submit" [disabled]="loading()">
                 {{ loading() ? 'Signing in...' : 'Sign in' }}
             </button>
         </form>
+        
         <p class="switch">Don't have an account? <a routerLink="/register">Register</a></p>
     </div>
 </main>
