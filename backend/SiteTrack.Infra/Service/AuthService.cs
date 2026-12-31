@@ -1,7 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using SiteTrack.Core.DTOs;
+using SiteTrack.Core.Entities;
 using SiteTrack.Core.Exceptions;
 using SiteTrack.Core.Service;
 using SiteTrack.Infra.Data;
@@ -15,12 +17,18 @@ namespace SiteTrack.Infra.Service
     {
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
+        private readonly IValidator<RegisterRequestDto> _registerValidator;
 
-        public AuthService(AppDbContext context, IConfiguration configuration)
+        public AuthService(
+            AppDbContext context,
+            IConfiguration configuration,
+            IValidator<RegisterRequestDto> registerValidator)
         {
             _context = context;
             _configuration = configuration;
+            _registerValidator = registerValidator;
         }
+
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
         {
 
@@ -106,6 +114,39 @@ namespace SiteTrack.Infra.Service
                 Role: user.Role.Name
             );
 
+        }
+
+        public async Task RegisterAsync(RegisterRequestDto dto)
+        {
+            var validationResult = await _registerValidator.ValidateAsync(dto);
+
+            if (!validationResult.IsValid)
+            {
+                throw new ValidationException(validationResult.Errors);
+            }
+
+            // Login searches for the email in this form.
+            var email = dto.Email.Trim().ToLowerInvariant();
+
+            if (await _context.Users.AnyAsync(u => u.Email == email))
+            {
+                throw new DuplicateEmailException("This email is already registered.");
+            }
+
+            // The role is never read from the request, so nobody can register as an admin.
+            var role = await _context.Roles.SingleAsync(r => r.Name == "Site Engineer");
+
+            _context.Users.Add(new User
+            {
+                RoleId = role.Id,
+                FullName = dto.FullName.Trim(),
+                Email = email,
+                PhoneNumber = dto.PhoneNumber.Trim(),
+                JobTitle = dto.JobTitle.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password)
+            });
+
+            await _context.SaveChangesAsync();
         }
     }
 }

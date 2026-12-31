@@ -32,6 +32,18 @@ namespace SiteTrack.API.Controllers
             return Ok(result);
         }
 
+        /// <summary>Creates a new Site Engineer account.</summary>
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [AllowAnonymous]
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
+        {
+            await _authService.RegisterAsync(dto);
+
+            return StatusCode(StatusCodes.Status201Created);
+        }
 
     }
 }
