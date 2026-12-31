@@ -4,7 +4,7 @@ import { computed, inject, Service, signal, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse } from '../../Models/auth';
+import { LoginRequest, LoginResponse, RegisterRequest } from '../../Models/auth';
 
 const KEY = 'session';
 
@@ -51,6 +51,10 @@ export class AuthService {
         localStorage.setItem(KEY, JSON.stringify(response));
       }),
     );
+  }
+
+  register(body: RegisterRequest) {
+    return this.http.post<void>(`${this.baseUrl}/register`, body);
   }
 
   isLoggedIn(): boolean {
