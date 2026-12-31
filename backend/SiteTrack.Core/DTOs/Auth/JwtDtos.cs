@@ -11,4 +11,13 @@
          string FullName,
          string Role
     );
+
+    public record RegisterRequestDto(
+        string FullName,
+        string Email,
+        string PhoneNumber,
+        string JobTitle,
+        string Password,
+        string ConfirmPassword
+    );
 }
