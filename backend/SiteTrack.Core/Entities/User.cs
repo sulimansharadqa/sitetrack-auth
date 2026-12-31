@@ -10,6 +10,8 @@
         public string JobTitle { get; set; } = string.Empty;
         public string? PhotoUrl { get; set; }
         public string PasswordHash { get; set; } = string.Empty;
+        public string? PasswordResetTokenHash { get; set; }
+        public DateTime? PasswordResetExpiresAt { get; set; }
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
